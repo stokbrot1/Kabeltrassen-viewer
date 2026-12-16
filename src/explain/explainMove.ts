@@ -20,13 +20,19 @@
  *   6. Best (the engine's first choice) → what the move achieves (mate, fork, pin, skewer,
  *      winning material) or a neutral sentence about keeping the advantage / balance.
  *   7. Miss → "Misses a chance to win: <best> <reason>."
- *   8. Inaccuracy / Mistake / Blunder, the problem first:
- *        allowed mate → missed mate → hanging piece → allowed fork / pin / skewer →
+ *   8. Excellent / Good that are not the first choice → neutral sentence + "<best> was slightly better."
+ *   9. Inaccuracy / Mistake / Blunder, the problem first:
+ *        slower mate → allowed mate → missed mate → hanging piece → allowed fork / pin / skewer →
  *        lost material → missed fork / pin / skewer / winning capture → evaluation swing,
- *      then what was better and why.
- *   9. Excellent / Good that are not the first choice → neutral sentence + "<best> was slightly better."
+ *      then what was better and why ("<best> wins a knight", "<best> was checkmate", or
+ *      "<best> was better" with the line).
+ *
+ * Material is counted along a line once it is quiet (see `quietIndex` in board.ts), from the
+ * position before the move; a first move that only takes back on the square the opponent just
+ * captured on is never called winning material. Losses are claimed only when the played line
+ * ends at least a pawn worse than the engine's best line.
  */
-import { Chess } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
 import type { Color, EngineLine, GameReport, MoveAnalysis, ParsedGame, PositionEval, WhiteScore } from '../shared/types';
 import { see, sacrificeInfo } from '../scoring/see';
 import {
@@ -86,6 +92,14 @@ function keepsPhrase(e: number): string {
   if (e > 0.43) return 'keeps the balance';
   if (e > 0.3) return 'is the best move here';
   return 'is the best defence';
+}
+
+/** Ending of "the only move that …" for a Great move. */
+function onlyPhrase(e: number): string {
+  if (e >= 0.9) return 'keeps a winning position';
+  if (e >= 0.57) return 'keeps the advantage';
+  if (e > 0.43) return 'holds the balance';
+  return 'keeps the game going';
 }
 
 function mateText(n: number): string {
@@ -188,6 +202,20 @@ function keyCapture(from: string, steps: Step[], mover: Color): Step | undefined
   return steps.slice(0, k + 1).find((s) => s.color !== letter && s.captured === type);
 }
 
+/**
+ * What the side to move in `fen` wins by capturing on `square` (static exchange). The full
+ * exchange is only worked out when the piece there has a defender; otherwise it is simply lost.
+ */
+function exchangeGain(fen: string, square: string): number {
+  const chess = new Chess(fen);
+  const piece = chess.get(square as Square);
+  if (!piece) return 0;
+  const toMove = chess.turn();
+  if (chess.attackers(square as Square, toMove).length === 0) return 0;
+  if (chess.attackers(square as Square, piece.color).length === 0) return valueOf(piece.type);
+  return see(fen, square);
+}
+
 /* ------------------------------------------------------------------ */
 /* Reasons                                                             */
 /* ------------------------------------------------------------------ */
@@ -212,7 +240,7 @@ function betterReason(f: Facts): Better {
     if (t && (t.kind !== 'fork' || gain >= 2)) return { kind: 'tactic', text: `${bestSan} ${describeTactic(t)}`, tactic: t };
     const first = best[0];
     if (first?.captured && what) {
-      const won = valueOf(first.captured) - see(first.fen, first.to);
+      const won = valueOf(first.captured) - exchangeGain(first.fen, first.to);
       if (won >= 1) return { kind: 'capture', text: `${bestSan} wins ${what}` };
     }
     if (what) return { kind: 'material', text: `${bestSan} wins ${what}` };
@@ -259,7 +287,7 @@ function problem(f: Facts): { text: string; line: Step[] } | undefined {
   const r0 = reply[0];
   const target = r0.captured;
   if (target && target !== 'p' && !(m.san.includes('x') && r0.to === m.uci.slice(2, 4))) {
-    const won = see(m.fenAfter, r0.to);
+    const won = exchangeGain(m.fenAfter, r0.to);
     if (won >= valueOf(target)) {
       const where = r0.to === m.uci.slice(2, 4) ? `This puts the ${pieceName(target)} on ${r0.to} where ${r0.san} takes it for free` : `This leaves the ${pieceName(target)} on ${r0.to} hanging: ${r0.san} takes it`;
       return { text: where, line: reply };
@@ -331,7 +359,7 @@ export function explainMove(game: ParsedGame, report: GameReport, ply: number): 
   if (!m || !played) return { text: 'Still analysing this move.' };
   const before = report.positions[ply];
   const after = report.positions[ply + 1];
-  const key = [ply, m.fenBefore, m.uci, m.label, m.bestUci, m.openingName ?? '', game.fens[ply - 1] ?? '', lineKey(before?.lines[0]), lineKey(before?.lines[1]), lineKey(after?.lines[0]), after?.terminal ?? ''].join('|');
+  const key = [ply, m.fenBefore, m.uci, m.label, m.bestUci, m.openingName ?? '', game.fens[ply - 1] ?? '', lineKey(before?.lines[0]), lineKey(after?.lines[0]), after?.terminal ?? ''].join('|');
   const hit = cache.get(key);
   if (hit) return hit;
   const out = compute(game, m, before, after);
@@ -354,7 +382,7 @@ function compute(game: ParsedGame, m: MoveAnalysis, before: PositionEval | undef
 
   if (m.label === 'great') {
     const why = achievement(f);
-    const only = `the only move that ${keepsPhrase(m.expectedAfter)}`;
+    const only = `the only move that ${onlyPhrase(m.expectedAfter)}`;
     if (why) return done([why, `It is ${only}`], f.played);
     return done([`${m.san} is ${only}`], f.played);
   }
@@ -379,6 +407,11 @@ function compute(game: ParsedGame, m: MoveAnalysis, before: PositionEval | undef
   }
 
   // Inaccuracy, mistake, blunder.
+  const slowMate = mateFor(after?.score, m.color);
+  const fastMate = mateFor(before?.lines[0]?.score, m.color);
+  if (slowMate !== undefined && fastMate !== undefined && !isFirstChoice) {
+    return done(['This still mates, but more slowly', betterReason(f).text], f.best);
+  }
   const p = problem(f);
   const b = betterReason(f);
   if (p) {
@@ -386,7 +419,6 @@ function compute(game: ParsedGame, m: MoveAnalysis, before: PositionEval | undef
     if (p.text.startsWith('This allows mate') && mateFor(before?.lines[0]?.score, opposite(m.color)) !== undefined) {
       return done([p.text, 'Mate could no longer be stopped'], p.line);
     }
-    if (p.text.startsWith('This misses mate')) return done([p.text, b.text], p.line);
     return done([p.text, b.text], p.line);
   }
   if (b.kind === 'tactic' && b.tactic) {

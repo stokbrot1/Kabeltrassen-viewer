@@ -370,6 +370,32 @@ describe('explainMove: good and special moves', () => {
     expect(e.text).toBe('Kf2 is the only move that keeps the advantage.');
   });
 
+  it('great move in an equal position holds the balance', () => {
+    const e = explain({
+      fen: '4k3/8/8/3r4/8/8/Q7/4K3 w - - 0 1',
+      moves: ['Kf2'],
+      label: 'great',
+      before: [{ pv: ['e1f2', 'e8e7'], score: 0 }, { pv: ['e1e2', 'e8e7'], score: -200 }],
+      after: { pv: ['e8e7', 'f2e3'], score: 0 },
+      expectedBefore: 0.5,
+      expectedAfter: 0.5,
+    });
+    expect(e.text).toBe('Kf2 is the only move that holds the balance.');
+  });
+
+  it('a slower mate is not called a missed mate', () => {
+    const e = explain({
+      fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1',
+      moves: ['Kf1'],
+      label: 'inaccuracy',
+      before: [{ pv: ['a1a8'], score: 'M1' }],
+      after: { pv: ['h7h6', 'a1a8', 'g8h7'], score: 'M3' },
+      expectedBefore: 1,
+      expectedAfter: 0.99,
+    });
+    expect(e.text).toBe('This still mates, but more slowly. Ra8# was checkmate.');
+  });
+
   it('brilliant: sacrifice where taking allows mate', () => {
     const e = explain({
       fen: 'q3r1k1/3R1ppp/8/1Qp5/5P2/2p4P/P4PP1/5RK1 w - - 0 25',
