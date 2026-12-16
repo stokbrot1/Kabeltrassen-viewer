@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ParsedGame } from '../shared/types';
 import { CloseIcon, PasteIcon } from './icons/UiIcons';
-import { interpretPaste } from './pasteText';
 
 interface SheetState {
   open: boolean;
@@ -15,24 +13,19 @@ function canReadClipboard(): boolean {
 }
 
 /**
- * Paste flow: read the clipboard; if that is denied or unsupported, open a
- * sheet with a text box. Usable text becomes a game, anything else one sentence.
+ * Paste flow: read the clipboard and hand the text to the library (`openText`); if reading is
+ * denied or unsupported, open a sheet with a text box. The App reacts to the library's `incoming`:
+ * a game closes the sheet (`close`), unusable text shows one sentence (`showProblem`).
  */
-export function usePasteFlow(onGame: (game: ParsedGame, pgn: string) => void) {
+export function usePasteFlow(openText: (text: string) => void) {
   const [sheet, setSheet] = useState<SheetState>({ open: false });
 
   const handleText = useCallback(
     (text: string) => {
-      const o = interpretPaste(text);
-      if (o.kind === 'game') {
-        setSheet({ open: false });
-        onGame(o.game, o.pgn);
-        return true;
-      }
-      setSheet({ open: true, message: o.message, tone: o.kind });
-      return false;
+      openText(text);
+      return true;
     },
-    [onGame],
+    [openText],
   );
 
   const paste = useCallback(async () => {
@@ -52,9 +45,10 @@ export function usePasteFlow(onGame: (game: ParsedGame, pgn: string) => void) {
   }, [handleText]);
 
   const close = useCallback(() => setSheet({ open: false }), []);
+  const showProblem = useCallback((message: string, tone: 'link' | 'problem' = 'problem') => setSheet({ open: true, message, tone }), []);
 
   const element = sheet.open ? <PasteSheet message={sheet.message} tone={sheet.tone} onSubmit={handleText} onPasteAgain={canReadClipboard() ? paste : undefined} onClose={close} /> : null;
-  return { paste, element };
+  return { paste, element, close, showProblem };
 }
 
 function PasteSheet({
@@ -101,7 +95,7 @@ function PasteSheet({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (onSubmit(text)) setText('');
+            onSubmit(text);
           }}
         >
           <label className="visually-hidden" htmlFor="paste-text">
@@ -113,7 +107,7 @@ function PasteSheet({
             className="sheet-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={'Paste the game here\n\n[White "…"]\n1. e4 e5 2. Nf3 …'}
+            placeholder="PGN"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}

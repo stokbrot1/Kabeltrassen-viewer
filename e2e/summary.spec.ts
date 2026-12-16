@@ -40,9 +40,10 @@ async function noHorizontalScroll(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
 
-test('home shows the paste button when no game is loaded', async ({ page }) => {
+test('first open shows the username field and a paste button when no game is loaded', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(page.getByTestId('first-open')).toBeVisible();
+  await expect(page.getByTestId('first-open-username')).toBeVisible();
   await expect(page.getByTestId('paste-button')).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
@@ -119,7 +120,7 @@ test('pasting something that is not a game shows one sentence and Paste again', 
   await pasteFromClipboard(page, context, 'just some words, no chess here');
   await expect(page.getByTestId('paste-message')).toHaveText(PASTE_MESSAGES['not-pgn']);
   await expect(page.getByTestId('paste-again')).toBeVisible();
-  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(page.getByTestId('first-open')).toBeVisible();
   // Paste again with a real game works from the sheet.
   await page.evaluate((t) => navigator.clipboard.writeText(t), REFERENCE_PGN);
   await page.getByTestId('paste-again').click();
@@ -127,11 +128,13 @@ test('pasting something that is not a game shows one sentence and Paste again', 
   await expect(page.getByTestId('paste-sheet')).toHaveCount(0);
 });
 
-test('pasting a chess.com game link explains that links come later', async ({ page, context }) => {
+test('pasting a chess.com game link before any account is explained, not opened', async ({ page, context }) => {
+  await page.route('https://api.chess.com/**', (route) => route.abort());
   await page.goto('/');
   await pasteFromClipboard(page, context, 'https://www.chess.com/game/live/123456789012');
-  await expect(page.getByTestId('paste-message')).toHaveText(PASTE_MESSAGES.link);
-  await expect(page.getByTestId('paste-again')).toBeVisible();
+  // The library asks for an account first (need-account), or explains in one sentence.
+  await expect(page.getByTestId('first-open-note').or(page.getByTestId('paste-message'))).toBeVisible();
+  await expect(page.getByTestId('summary')).toHaveCount(0);
 });
 
 test('when the clipboard cannot be read, a text box takes the game', async ({ page }) => {
@@ -153,5 +156,5 @@ test('#check still shows the stage 1 page', async ({ page }) => {
   await page.goto('/#check');
   await expect(page.getByTestId('username')).toBeVisible();
   await expect(page.getByTestId('eng-single')).toBeVisible();
-  await expect(page.getByTestId('home')).toHaveCount(0);
+  await expect(page.getByTestId('first-open')).toHaveCount(0);
 });

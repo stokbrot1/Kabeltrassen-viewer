@@ -7,7 +7,6 @@ import { ratingOf } from '../../scoring/buildReport';
 import { expectedForMover } from '../../scoring/winChance';
 import type { Color, GameReport, Label, MoveAnalysis, ParsedGame, PositionEval } from '../../shared/types';
 import { LabelIcon } from '../icons/LabelIcon';
-import { SIDE_NAMES } from '../labels';
 import { isMuted, playSound, setMuted, soundForSan } from '../sound';
 import { EvalBar } from './EvalBar';
 import { EvalGraph } from './EvalGraph';
@@ -375,15 +374,15 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
           <>
             <span className="rv-deeper-title">Deeper look</span>
             <EvalChip pos={deepDone} testId="deeper-eval" />
-            <span className="rv-line">{deepDone.lines[0] ? numberedLine(boardFen, pvToSan(boardFen, deepDone.lines[0].pv, 6)) : 'The game is over here.'}</span>
+            <span className="rv-line">{deepDone.lines[0] ? numberedLine(boardFen, pvToSan(boardFen, deepDone.lines[0].pv, 6)) : 'Game over.'}</span>
           </>
         ) : deepLoading ? (
           <>
             <Spinner />
-            <span className="rv-deeper-title">Looking deeper…</span>
+            <span className="rv-deeper-title">Thinking…</span>
           </>
         ) : (
-          <span className="rv-muted">This position could not be checked right now. Try again in a moment.</span>
+          <span className="rv-muted">Couldn’t check. Try again.</span>
         )}
       </div>
     ) : null;
@@ -399,26 +398,25 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
   let card: React.ReactNode;
   if (mode.kind === 'retry') {
     const m = retryMove;
-    const mover = m ? SIDE_NAMES[m.color] : '';
     const a = mode.attempt;
     card = (
       <section className="rv-card is-retry" data-testid="retry-card" data-verdict={mode.verdict ?? ''}>
         <div className="rv-card-head">
           <RetryIcon size={22} />
-          <h2 className="rv-title">{`Find a better move for ${mover}`}</h2>
+          <h2 className="rv-title">Find a better move</h2>
           {mode.verdict === 'checking' && <Spinner />}
         </div>
         <p className="rv-text" data-testid="retry-text">
           {!a
-            ? `Drag a piece to play the move you would choose instead of ${m?.san ?? 'the game move'}.`
+            ? `Instead of ${m?.san ?? 'this move'}?`
             : mode.verdict === 'correct'
               ? mode.nearBest
-                ? `Correct! ${a.san} is about as good as the best move${m ? `, ${m.bestSan}` : ''}.`
+                ? `Correct! ${a.san} is nearly as good as ${m?.bestSan ?? 'the best'}.`
                 : `Correct! ${a.san} is the best move.`
               : mode.verdict === 'wrong'
                 ? mode.showBest && m
-                  ? `Not quite — ${a.san} gives away too much. The best move was ${m.bestSan}.`
-                  : `Not quite — try again. ${a.san} gives away too much here.`
+                  ? `Not quite. Best was ${m.bestSan}.`
+                  : `Not quite. Try again.`
                 : `Checking ${a.san}…`}
         </p>
         <div className="rv-actions">
@@ -431,7 +429,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
           {a && mode.verdict === 'wrong' && !mode.showBest && (
             <button type="button" className="kz-btn kz-btn-quiet rv-action" data-testid="show-best" onClick={() => setMode({ ...mode, attempt: null, verdict: null, showBest: true })}>
               <BulbIcon />
-              Show the best move
+              Show best
             </button>
           )}
           <button type="button" className="kz-btn kz-btn-primary rv-action" data-testid="back-to-game" onClick={backToGame}>
@@ -459,9 +457,9 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
           {exploreEval.status === 'done'
             ? best
               ? `Best: ${numberedLine(boardFen, pvToSan(boardFen, best.pv, 6))}`
-              : 'The game is over in this position.'
+              : 'Game over.'
             : exploreEval.status === 'failed'
-              ? 'This position could not be checked right now.'
+              ? 'Couldn’t check.'
               : 'Evaluating…'}
         </p>
         {deeperBlock}
@@ -481,7 +479,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
           <EvalChip pos={report?.positions[0]} testId="move-eval" />
         </div>
         <p className="rv-text" data-testid="explanation">
-          Step through the game with the arrows, or jump straight to the key moments.
+          Use the arrows.
         </p>
         {deeperBlock}
         <div className="rv-actions">{deeperButton}</div>
@@ -541,6 +539,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
       className="rv"
       data-testid="review"
       data-ply={ply}
+      data-orientation={orientation}
       data-mode={mode.kind}
       data-label={mode.kind === 'game' ? (current?.label ?? '') : ''}
       data-best-uci={mode.kind === 'retry' ? (retryMove?.bestUci ?? '') : (current?.bestUci ?? '')}
@@ -551,7 +550,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
           <button type="button" className="kz-icon-btn rv-back" onClick={onBack} aria-label="Back to the summary" data-testid="review-back">
             <BackIcon />
           </button>
-          <h1 className="rv-heading">Game review</h1>
+          <h1 className="rv-heading">Review</h1>
           <button type="button" className="kz-icon-btn" onClick={toggleMute} aria-label={muted ? 'Turn sounds on' : 'Turn sounds off'} aria-pressed={muted} data-testid="mute">
             <SoundIcon muted={muted} />
           </button>
@@ -600,9 +599,10 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
             onClick={() => keyTarget !== null && goTo(keyTarget)}
             disabled={keyTarget === null}
             data-testid="next-key"
+            aria-label="Next key moment"
           >
             <KeyMomentIcon />
-            <span>Next key moment</span>
+            <span>Key moment</span>
           </button>
           <button type="button" className="rv-nav-btn" onClick={next} disabled={navDisabled || atEnd} aria-label="Next move" data-testid="next">
             <NextIcon />

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import type { Color, GameReport, Label, ParsedGame, PlayerInfo } from '../shared/types';
 import { PRIMARY_LABELS, SECONDARY_LABELS } from '../shared/types';
-import { AppHeader } from './AppHeader';
+import { AppHeader, type HeaderNav } from './AppHeader';
 import { Avatar } from './Avatar';
 import { LabelIcon } from './icons/LabelIcon';
 import { ChevronIcon, CrownIcon, PlayIcon } from './icons/UiIcons';
@@ -22,6 +22,8 @@ export interface SummaryScreenProps {
   onStartReview(): void;
   onOpenLabel(label: Label, color: Color): void;
   onPaste(): void;
+  /** Account button and the Summary/Games switch (absent before any account exists). */
+  nav?: HeaderNav | undefined;
 }
 
 const SIDES: readonly Color[] = ['white', 'black'];
@@ -30,7 +32,7 @@ function winnerOf(result: ParsedGame['result']): Color | null {
   return result === '1-0' ? 'white' : result === '0-1' ? 'black' : null;
 }
 
-export function SummaryScreen({ game, report, progress, analysing, problem, avatars, onStartReview, onOpenLabel, onPaste }: SummaryScreenProps) {
+export function SummaryScreen({ game, report, progress, analysing, problem, avatars, onStartReview, onOpenLabel, onPaste, nav }: SummaryScreenProps) {
   const [expanded, setExpanded] = useState(false);
   const extraId = useId();
   const winner = winnerOf(game.result);
@@ -39,7 +41,7 @@ export function SummaryScreen({ game, report, progress, analysing, problem, avat
 
   return (
     <div className={`kz-screen summary${expanded ? ' is-expanded' : ''}`} data-testid="summary" data-complete={finished ? 'true' : 'false'}>
-      <AppHeader onPaste={onPaste} progress={progress} busy={analysing} />
+      <AppHeader onPaste={onPaste} progress={progress} busy={analysing} nav={nav} />
       <main className="sum-main">
         <h1 className="visually-hidden">Game summary</h1>
         <div className="sum-table" role="table" aria-label="Game summary">
@@ -107,8 +109,8 @@ export function SummaryScreen({ game, report, progress, analysing, problem, avat
             </p>
           )}
           <button type="button" className="kz-btn kz-btn-primary kz-btn-hero" onClick={onStartReview} data-testid="start-review">
-            <PlayIcon size={18} />
-            Start Review
+            <PlayIcon size={16} />
+            Start review
           </button>
         </div>
       </main>
