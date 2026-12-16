@@ -11,8 +11,8 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173', launchOptions, serviceWorkers: 'block' },
   webServer: { command: 'npm run build && npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 120_000 },
   projects: [
-    { name: 'phone-375', use: { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, launchOptions } },
-    { name: 'pixel7', use: { ...devices['Pixel 7'], launchOptions } },
+    { name: 'phone-375', testIgnore: /extension\.spec/, use: { viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true, launchOptions } },
+    { name: 'pixel7', testIgnore: /extension\.spec/, use: { ...devices['Pixel 7'], launchOptions } },
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 }, launchOptions } },
   ],
 });

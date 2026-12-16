@@ -1,0 +1,41 @@
+.kibitz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  margin: 8px 0;
+  border: 0;
+  border-bottom: 4px solid #45753c;
+  border-radius: 6px;
+  background: #81b64c;
+  color: #fff;
+  font: 700 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.kibitz-btn:hover { background: #8fc45a; }
+.kibitz-btn img { width: 20px; height: 20px; }
+.kibitz-game-over { width: 100%; }
+.kibitz-floating {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483000;
+  margin: 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+.kibitz-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  z-index: 2147483001;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #262421;
+  color: #fff;
+  font: 14px/1.4 system-ui, sans-serif;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
