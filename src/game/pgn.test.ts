@@ -48,4 +48,10 @@ describe('parsePgn', () => {
     expect(looksLikePgn('1.d4 d5')).toBe(true);
     expect(looksLikePgn('https://www.chess.com/game/live/123')).toBe(false);
   });
+  it('accepts a dangling move number at the end', () => {
+    for (const [text, plies] of [['1. e4 e5 2.', 2], ['1. e4 e5 2. *', 2], ['1. e4 e5 2. Nf3 2...', 3]] as const) {
+      const r = parsePgn(text);
+      expect(r.ok && r.game.moves.length).toBe(plies);
+    }
+  });
 });

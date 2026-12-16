@@ -24,6 +24,11 @@ export function looksLikePgn(text: string): boolean {
   return /^\s*\[\w+\s+"/m.test(t) || /\b1\.\s*[a-hNBRQKO]/.test(t);
 }
 
+/** Drops a dangling move number at the end ("… 2." or "… 2...", optionally before a result), as copied from apps mid-game. */
+function dropDanglingMoveNumber(text: string): string {
+  return text.replace(/\s\d+\.(?:\.\.)?\s*(1-0|0-1|1\/2-1\/2|\*)?\s*$/, (_m, result?: string) => (result ? ` ${result}` : ''));
+}
+
 function toResult(r: string | undefined): GameResult {
   return r === '1-0' || r === '0-1' || r === '1/2-1/2' ? r : '*';
 }
@@ -35,7 +40,7 @@ export function parsePgn(raw: string): ParsePgnResult {
 
   const chess = new Chess();
   try {
-    chess.loadPgn(text);
+    chess.loadPgn(dropDanglingMoveNumber(text));
   } catch (e) {
     return { ok: false, reason: 'illegal-move', detail: e instanceof Error ? e.message : String(e) };
   }
