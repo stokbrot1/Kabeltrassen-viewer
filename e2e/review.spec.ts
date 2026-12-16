@@ -199,3 +199,9 @@ test('stepping through all moves while the analysis runs is smooth and error-fre
   await expect(review(page)).toHaveAttribute('data-complete', 'true', { timeout: 90_000 });
   expect(errors).toEqual([]);
 });
+
+test('the board adds no Tab stops (dragging is covered by Retry)', async ({ page }) => {
+  await openReview(page);
+  const tabbable = await page.locator('[data-testid=board] [tabindex]:not([tabindex="-1"])').count();
+  expect(tabbable).toBe(0);
+});

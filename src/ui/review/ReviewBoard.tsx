@@ -176,8 +176,21 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
     [fen, orientation, interactive, arrows, canDragPiece, onPieceDrop, onSquareClick, squareRenderer],
   );
 
+  // The drag library makes every piece a Tab stop. Moves are stepped with the move list and the
+  // arrow keys, so the board's pieces are taken out of the Tab order.
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el) return;
+    const untab = () => el.querySelectorAll('[tabindex="0"]').forEach((n) => n.setAttribute('tabindex', '-1'));
+    untab();
+    const obs = new MutationObserver(untab);
+    obs.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['tabindex'] });
+    return () => obs.disconnect();
+  }, []);
+
   return (
-    <div className="rv-board" data-testid="board" data-fen={fen}>
+    <div className="rv-board" data-testid="board" data-fen={fen} ref={boardRef}>
       <Chessboard options={options} />
     </div>
   );
