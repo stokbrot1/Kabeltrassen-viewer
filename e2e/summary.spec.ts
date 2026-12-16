@@ -105,12 +105,13 @@ test('the arrow shows the five extra rows, and counts open the review', async ({
   for (const l of SECONDARY_LABELS) await expect(page.getByTestId(`row-${l}`)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 
-  // A zero count cannot be tapped; a non-zero one gives feedback.
+  // A zero count cannot be tapped; a non-zero one opens the review at that move.
   await expect(page.getByTestId('count-black-brilliant')).toBeDisabled();
   await page.getByTestId('count-white-brilliant').click();
-  await expect(page.getByTestId('toast')).toContainText('White’s first Brilliant move');
+  await expect(page.getByTestId('review')).toHaveAttribute('data-label', 'brilliant');
+  await page.goBack();
   await page.getByTestId('start-review').click();
-  await expect(page.getByTestId('toast')).toContainText('review');
+  await expect(page.getByTestId('review')).toHaveAttribute('data-ply', '-1');
 });
 
 test('pasting something that is not a game shows one sentence and Paste again', async ({ page, context }) => {

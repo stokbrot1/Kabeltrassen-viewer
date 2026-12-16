@@ -63,6 +63,22 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - [ ] User test: paste 2–3 own games and compare with chess.com.
 - [ ] Tapping a count / Start Review: open the review (stage 3).
 
+## Stage 3: review screen (built)
+
+### Finished
+- Review screen (`src/ui/review/`): board from a given side, eval bar, players, clocks when the
+  PGN has them, eval graph (tap to jump), move list with label icons, label badge on the
+  destination square, best-move arrow, explanation + engine line, prev/next (keys and big
+  buttons), Next key moment, Retry, free exploration with live evaluation, Go deeper, sounds
+  with mute, cburnett pieces.
+- Explanations (`src/explain/`): checked sentence by sentence on the reference game.
+- Summary counts open the review at the first move with that label; Start Review opens it.
+- Tests: 155 unit, 69 Playwright, all passing. Screenshots in `docs/screenshots/stage3/`
+  (made before the real explanations were merged; my own check afterwards looked right).
+
+### Known problems
+- Clocks are untested on screen with real data (the reference PGN has no clocks).
+- Go deeper takes ≈ 20–30 s at 8M nodes on a cloud core; on a phone it will be slower.
+
 ## Next step
-Wait for the user's stage 2 feedback. Then stage 3 (review screen) with subagents Interface
-(Review screen) and Explanations (see SPEC "Use subagents").
+Stage 4: accounts, games, storage, Android sharing (subagents Import and Interface).

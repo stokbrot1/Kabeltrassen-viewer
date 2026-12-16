@@ -67,3 +67,22 @@ Small decisions made without asking, newest last. Change any of them freely.
   localStorage until IndexedDB storage arrives in stage 4.
 - **Stage 1 page** moved to `/#check`.
 - **Start Review / tapping a count** show a short note until the review screen exists (stage 3).
+
+## Stage 3
+
+- **Pieces:** Lichess "cburnett" SVG set (Colin M.L. Burnett, GPLv2+ / CC BY-SA 3.0), unmodified,
+  in `public/pieces/cburnett/`; attribution in `licenses/pieces-cburnett.md`. The board library's
+  default pieces were not used because their origin is not documented.
+- **Sounds:** synthesised with the Web Audio API (move, capture, check); no sound files. Mute is
+  remembered (`kibitz.muted`).
+- **Routes:** `#review` (start position) and `#review=<ply>`; opening the review pushes a history
+  entry so Android's back gesture returns to the Summary; stepping only replaces the hash.
+- **Next key moment** covers mistake, miss, blunder, great and brilliant, and wraps around.
+- **Retry** is judged by a fresh engine check of the tried move: Correct when it is the engine's
+  best move or loses ≤ 0.02 expected points (Excellent or better).
+- **Budgets:** exploration/retry 150k nodes, Go deeper 8M nodes, both at "now" priority in the
+  shared pool (`src/app/engineService.ts`).
+- **Explanations** (`src/explain/`) are rule-based from engine lines played out on the board;
+  precedence and wording are documented at the top of `explainMove.ts`.
+- **Small screens:** the board leaves 370 px of height for the rest of the review, so the move
+  card and its buttons stay visible on 375×667.

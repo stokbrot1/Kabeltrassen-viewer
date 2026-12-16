@@ -415,7 +415,7 @@ footer { margin-top: 20px; text-align: center; }
 
 .rv {
   --bar-w: 18px;
-  --bs: min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px - var(--bar-w) - 6px), calc(100dvh - 330px), 560px);
+  --bs: min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px - var(--bar-w) - 6px), calc(100dvh - 370px), 560px);
   height: 100vh;
   height: 100dvh;
   display: flex;
