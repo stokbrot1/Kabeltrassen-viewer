@@ -86,3 +86,20 @@ Small decisions made without asking, newest last. Change any of them freely.
   precedence and wording are documented at the top of `explainMove.ts`.
 - **Small screens:** the board leaves 370 px of height for the rest of the review, so the move
   card and its buttons stay visible on 375×667.
+
+## Stage 4 (accounts, games, storage)
+
+- **No proxy Worker.** The API sends `access-control-allow-origin: *` on plain GETs; still to be
+  confirmed from the phone via `#check`.
+- **Storage:** IndexedDB database `kibitz` (accounts, games, reports, meta). A stored report is used
+  only if finished, same `SCORING_VERSION` and same move count. Reports saved after pass 1 are
+  analysed again when reopened (analysis cannot resume).
+- **Polling:** 20 s for 3 min, only after open / return to the app / manual refresh and only when
+  the newest game is already reviewed. After 429: retry at 5 s and 15 s.
+- **Removing an account** deletes its games but keeps reports.
+- **Share target:** own service worker (`injectManifest`); the shared PGN waits in IndexedDB
+  (`pendingShare`) and the page opens at `/?shared=1`.
+- **First open:** the "this is you" confirmation card was dropped; the newest game opens directly.
+- **Redesign (after user feedback):** colours close to chess.com's dark palette, green primary
+  button with a darker edge, much less text, no taglines or footers. Only colours and general feel
+  are borrowed; no logo, art, pieces or sounds.

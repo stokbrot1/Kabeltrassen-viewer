@@ -80,5 +80,23 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - Clocks are untested on screen with real data (the reference PGN has no clocks).
 - Go deeper takes ≈ 20–30 s at 8M nodes on a cloud core; on a phone it will be slower.
 
+## Stage 4: accounts, games, storage, sharing (built)
+
+### Finished
+- Accounts (up to two usernames, checked against the API), "All accounts" view, Games list,
+  quiet polling for new games (20 s x 3 min after open), IndexedDB storage (`src/data/`) incl.
+  finished reports that reopen instantly and offline.
+- Import (`src/import/`): chess.com API games and pasted PGN / chess.com links merge into one
+  library; `#pgn=` / `#game=` fragments; Android share target (`src/sw.ts`, POST `/share-target`).
+- Pages: first open, account sheet, Games, Waiting, `#sharing` page.
+- Tests: 228 unit, Playwright phone-375/pixel7/desktop passing at commit 1041472.
+
+### Open
+- [ ] Phone check: does `#check` pass the API check from the phone (CORS)? Needs the user.
+- [ ] Share target only works after "Add to Home screen" on Android; user test.
+- [ ] Waiting screen has no screenshot; background re-check of sync failures only after retry.
+- [ ] Redesign (chess.com-like colours, much less text) in progress; see DECISIONS.md.
+
 ## Next step
-Stage 4: accounts, games, storage, Android sharing (subagents Import and Interface).
+Finish the redesign, then Stage 5 (polish, independent review, calibration; ask the user for
+the two chess.com usernames).
