@@ -107,7 +107,7 @@ function PasteSheet({
             className="sheet-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={'Paste the game here\n\n[White "…"]\n1. e4 e5 2. Nf3 …'}
+            placeholder="PGN"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}

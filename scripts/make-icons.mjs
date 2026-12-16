@@ -11,9 +11,9 @@ const page = await browser.newPage();
 const jobs = [
   ['public/icon-192.png', 192, 0, 'transparent'],
   ['public/icon-512.png', 512, 0, 'transparent'],
-  ['public/apple-touch-icon.png', 180, 0, '#121418'],
+  ['public/apple-touch-icon.png', 180, 0, '#262421'],
   // Maskable: full-bleed background, artwork inside the 80% safe zone.
-  ['public/icon-maskable-512.png', 512, 0.04, '#121418'],
+  ['public/icon-maskable-512.png', 512, 0.04, '#262421'],
 ];
 for (const [out, size, pad, bg] of jobs) {
   await page.setViewportSize({ width: size, height: size });

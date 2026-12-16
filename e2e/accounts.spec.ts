@@ -109,7 +109,7 @@ test('an unknown username gets one sentence', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');
   await addFirstAccount(page, 'nobodyhere');
-  await expect(page.getByTestId('first-open-error')).toHaveText(/no player called “nobodyhere”/);
+  await expect(page.getByTestId('first-open-error')).toHaveText(/No player “nobodyhere”/);
   await expect(page.getByTestId('first-open')).toBeVisible();
 });
 
@@ -117,7 +117,7 @@ test('a busy chess.com gets one sentence and Paste stays available', async ({ pa
   await mockApi(page, (route, _user, rest) => (rest === '' ? json(route, {}, 429).then(() => true) : false));
   await page.goto('/');
   await addFirstAccount(page, 'stokbrot');
-  await expect(page.getByTestId('first-open-error')).toHaveText('chess.com is busy right now. Please try again in a minute.', { timeout: 45_000 });
+  await expect(page.getByTestId('first-open-error')).toHaveText('chess.com is busy. Try again in a minute.', { timeout: 45_000 });
   await expect(page.getByTestId('paste-button')).toBeVisible();
 });
 
@@ -125,7 +125,7 @@ test('an unreachable chess.com gets one sentence and Paste stays available', asy
   await mockApi(page, (route) => route.abort('failed').then(() => true));
   await page.goto('/');
   await addFirstAccount(page, 'stokbrot');
-  await expect(page.getByTestId('first-open-error')).toHaveText(/can’t be reached right now/);
+  await expect(page.getByTestId('first-open-error')).toHaveText(/Can’t reach chess.com/);
   await expect(page.getByTestId('first-open-error')).not.toContainText(/Failed|TypeError|fetch/);
   await expect(page.getByTestId('paste-button')).toBeVisible();
 });

@@ -64,7 +64,7 @@ export function UsernameForm({ addAccount, onAdded, onPaste, submitLabel, testId
       noValidate
     >
       <label className="uf-label" htmlFor={id}>
-        Your chess.com username
+        chess.com username
       </label>
       <input
         id={id}
@@ -75,7 +75,7 @@ export function UsernameForm({ addAccount, onAdded, onPaste, submitLabel, testId
           setName(e.target.value);
           if (error) setError(null);
         }}
-        placeholder="e.g. magnuscarlsen"
+        placeholder="username"
         autoCapitalize="none"
         autoCorrect="off"
         autoComplete="username"
@@ -91,7 +91,7 @@ export function UsernameForm({ addAccount, onAdded, onPaste, submitLabel, testId
         {busy ? (
           <>
             <span className="kz-spinner" aria-hidden="true" />
-            Checking with chess.com…
+            Checking…
           </>
         ) : (
           submitLabel
@@ -104,7 +104,7 @@ export function UsernameForm({ addAccount, onAdded, onPaste, submitLabel, testId
             {onPaste && (
               <button type="button" className="kz-btn kz-btn-quiet uf-paste" onClick={onPaste} data-testid={`${testIdPrefix}-paste`}>
                 <PasteIcon size={18} />
-                Paste a game instead
+                Paste a game
               </button>
             )}
           </div>

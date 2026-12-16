@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AppMark, PasteIcon } from './icons/UiIcons';
+import { PasteIcon, Wordmark } from './icons/UiIcons';
 
 export type MainTab = 'summary' | 'games';
 
@@ -49,8 +49,7 @@ export function AppHeader({ onPaste, progress, busy, nav }: { onPaste(): void; p
           </>
         ) : (
           <div className="kz-brand">
-            <AppMark size={28} />
-            <span>Kibitz</span>
+            <Wordmark size={22} />
           </div>
         )}
         <button type="button" className="kz-btn kz-btn-quiet kz-paste" onClick={onPaste} data-testid="paste-button" aria-label="Paste a game">
