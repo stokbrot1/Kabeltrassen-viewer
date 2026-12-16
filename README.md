@@ -3,7 +3,7 @@
 A personal app that reviews chess.com games like chess.com's Game Review, running Stockfish in
 the browser. Specification: [`SPEC.md`](SPEC.md). Status: [`PROGRESS.md`](PROGRESS.md).
 
-**Live: https://kibitz.stokbrot.workers.dev** (stage 5: phone-ready). Enter a chess.com username
+**Live: https://kibitz.stokbrot.workers.dev** (stage 6: phone and desktop). Enter a chess.com username
 and the newest game is reviewed; tap a game in Games, paste a PGN, or share one to the app.
 Reviews are stored on the device and open offline. The check page (API access, engine speed) is at `/#check`.
 
@@ -16,6 +16,17 @@ Reviews are stored on the device and open offline. The check page (API access, e
 Measured on a Samsung Galaxy S22+ (`/#check`): chess.com API answers in 41–61 ms directly from the
 page (no proxy needed); 10 positions in 7.3 s with 4 engines, which estimates about 15 s for the
 fast pass of a 40-move game.
+
+### Install on a computer (Chrome extension)
+1. Open the live URL in Chrome → account menu → **Set up sharing** → **Download the extension**
+   (or https://kibitz.stokbrot.workers.dev/kibitz-extension.zip) and unzip it.
+2. **chrome://extensions** → switch on **Developer mode** → **Load unpacked** → pick the folder.
+3. On a finished chess.com game, click **Review** (next to Game Review, in the Share dialog, or
+   the floating button bottom-right). Kibitz opens in a new tab and starts the review.
+
+The extension was tested against stand-in pages only: chess.com itself could not be opened from
+the build machine. If chess.com changes its page, the floating button still works; if no game is
+found, it says so and points to Paste.
 
 ## Reference game: ours vs chess.com
 
