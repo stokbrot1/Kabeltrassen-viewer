@@ -541,6 +541,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
       className="rv"
       data-testid="review"
       data-ply={ply}
+      data-orientation={orientation}
       data-mode={mode.kind}
       data-label={mode.kind === 'game' ? (current?.label ?? '') : ''}
       data-best-uci={mode.kind === 'retry' ? (retryMove?.bestUci ?? '') : (current?.bestUci ?? '')}

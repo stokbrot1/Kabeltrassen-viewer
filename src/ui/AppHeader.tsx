@@ -1,18 +1,61 @@
+import type { ReactNode } from 'react';
 import { AppMark, PasteIcon } from './icons/UiIcons';
 
-/** Compact top bar: app name, Paste button and a thin progress line (its space is always reserved). */
-export function AppHeader({ onPaste, progress, busy }: { onPaste(): void; progress?: number; busy?: boolean }) {
+export type MainTab = 'summary' | 'games';
+
+/** The account button and the Summary/Games switch, shared by both main screens. */
+export interface HeaderNav {
+  /** The account button (profile picture). */
+  account: ReactNode;
+  tab: MainTab;
+  onTab(tab: MainTab): void;
+  /** No game to summarise yet. */
+  summaryDisabled?: boolean;
+}
+
+/**
+ * Compact top bar: account picture, a two-item Summary/Games switch, Paste, and a thin progress
+ * line underneath (its space is always reserved, so nothing jumps).
+ */
+export function AppHeader({ onPaste, progress, busy, nav }: { onPaste(): void; progress?: number; busy?: boolean; nav?: HeaderNav | undefined }) {
   const p = Math.max(0, Math.min(1, progress ?? 0));
   return (
     <header className="kz-header">
       <div className="kz-header-row">
-        <div className="kz-brand">
-          <AppMark size={28} />
-          <span>Kibitz</span>
-        </div>
-        <button type="button" className="kz-btn kz-btn-quiet" onClick={onPaste} data-testid="paste-button">
+        {nav ? (
+          <>
+            {nav.account}
+            <nav className="kz-tabs" aria-label="Screens">
+              <button
+                type="button"
+                className={`kz-tab${nav.tab === 'summary' ? ' is-active' : ''}`}
+                aria-current={nav.tab === 'summary' ? 'page' : undefined}
+                disabled={nav.summaryDisabled}
+                onClick={() => nav.onTab('summary')}
+                data-testid="summary-tab"
+              >
+                Summary
+              </button>
+              <button
+                type="button"
+                className={`kz-tab${nav.tab === 'games' ? ' is-active' : ''}`}
+                aria-current={nav.tab === 'games' ? 'page' : undefined}
+                onClick={() => nav.onTab('games')}
+                data-testid="games-tab"
+              >
+                Games
+              </button>
+            </nav>
+          </>
+        ) : (
+          <div className="kz-brand">
+            <AppMark size={28} />
+            <span>Kibitz</span>
+          </div>
+        )}
+        <button type="button" className="kz-btn kz-btn-quiet kz-paste" onClick={onPaste} data-testid="paste-button" aria-label="Paste a game">
           <PasteIcon size={18} />
-          Paste
+          <span className="kz-paste-text">Paste</span>
         </button>
       </div>
       <div
