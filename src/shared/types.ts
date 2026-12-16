@@ -234,3 +234,56 @@ export type ApiErrorKind =
   | 'bad-data'; // response was not the JSON we expected
 
 export type ApiResult<T> = { ok: true; data: T; ms: number } | { ok: false; error: ApiErrorKind; status?: number; ms: number };
+
+/* ------------------------------------------------------------------ */
+/* Parsed games (stage 2)                                              */
+/* ------------------------------------------------------------------ */
+
+/** One move of a parsed game. */
+export interface ParsedMove {
+  ply: number;
+  color: Color;
+  san: string;
+  /** UCI, e.g. "e2e4", "e7e8q". Castling is king-to-target, e.g. "e1g1". */
+  uci: string;
+  fenBefore: string;
+  fenAfter: string;
+  /** Remaining clock after the move in seconds, from `[%clk h:mm:ss]` comments. */
+  clockSeconds?: number;
+  /** Number of legal moves in fenBefore (1 = forced). */
+  legalMoves: number;
+}
+
+export interface ParsedGame {
+  headers: Record<string, string>;
+  white: PlayerInfo;
+  black: PlayerInfo;
+  result: GameResult;
+  startFen: string;
+  moves: ParsedMove[];
+  /** fens[i] = position before ply i; fens[moves.length] = final position. */
+  fens: string[];
+  /** How the final position ended, if it is terminal on the board. */
+  finalState?: 'checkmate' | 'stalemate' | 'insufficient' | 'threefold' | 'fifty-move';
+}
+
+export type ParsePgnResult =
+  | { ok: true; game: ParsedGame }
+  | { ok: false; reason: 'empty' | 'not-pgn' | 'illegal-move' | 'variant' | 'no-moves'; detail?: string };
+
+/* ------------------------------------------------------------------ */
+/* Engine abstraction (stage 2)                                        */
+/* ------------------------------------------------------------------ */
+
+export interface SearchRequest {
+  fen: string;
+  nodes: number;
+  multipv: number;
+}
+
+/** Anything that can search one position: a browser worker, a Node child, or a test fake. */
+export interface AnalysisEngine {
+  /** Lines in White's perspective, sorted by rank. Rejects with an AbortError when aborted. */
+  search(req: SearchRequest, signal?: AbortSignal): Promise<{ lines: EngineLine[]; depth: number; nodes: number }>;
+  dispose(): void;
+}
