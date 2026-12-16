@@ -33,13 +33,22 @@ export function ratingOf(game: ParsedGame, color: Color, cfg: ScoringConfig = SC
 
 /** SAN of a UCI move in a position, or the UCI itself if it is not legal there. */
 export function uciToSan(fen: string, uci: string): string {
+  const key = `${fen}|${uci}`;
+  const hit = sanCache.get(key);
+  if (hit !== undefined) return hit;
+  let san = uci;
   try {
     const c = new Chess(fen);
-    return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci.length > 4 ? { promotion: uci[4] } : {}) }).san;
+    san = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci.length > 4 ? { promotion: uci[4] } : {}) }).san;
   } catch {
-    return uci;
+    /* not legal here: keep the UCI */
   }
+  if (sanCache.size > 4000) sanCache.clear();
+  sanCache.set(key, san);
+  return san;
 }
+
+const sanCache = new Map<string, string>();
 
 /** bookPrefix[i] is true when every move before ply i leads to a book position (and the game started normally). */
 export function bookPrefix(game: ParsedGame): boolean[] {

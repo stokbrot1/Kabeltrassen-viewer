@@ -60,6 +60,19 @@ export interface SacrificeInfo {
  * leaving a piece en prise or capturing into a losing exchange is a sacrifice.
  */
 export function sacrificeInfo(fenBefore: string, uci: string, cfg: ScoringConfig = SCORING_CONFIG): SacrificeInfo {
+  // Depends only on the position and config, never on engine results: compute once per move.
+  const key = `${fenBefore}|${uci}|${cfg.brilliant.minPieceValue}|${cfg.brilliant.minSacrifice}`;
+  const hit = sacrificeCache.get(key);
+  if (hit) return hit;
+  const info = computeSacrificeInfo(fenBefore, uci, cfg);
+  if (sacrificeCache.size > 4000) sacrificeCache.clear();
+  sacrificeCache.set(key, info);
+  return info;
+}
+
+const sacrificeCache = new Map<string, SacrificeInfo>();
+
+function computeSacrificeInfo(fenBefore: string, uci: string, cfg: ScoringConfig): SacrificeInfo {
   const chess = new Chess(fenBefore);
   const mover = chess.turn();
   let played;
