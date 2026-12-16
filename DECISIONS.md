@@ -1,0 +1,88 @@
+# Decisions
+
+Small decisions made without asking, newest last. Change any of them freely.
+
+## Stage 1
+
+- **Name: "Kibitz".** Short, chess slang for commenting on a game. Icon: a 2×2 board tile with
+  a rising evaluation line (`public/icon.svg`, own artwork).
+- **`summary.jpg` is not in the repository** (the repo was empty). Stage 2's Summary screen
+  will follow the textual description in SPEC.md; please add the image if you want it used.
+- **Repo name:** the GitHub repository is `Kabeltrassen-viewer`; the npm package is `chess-review`.
+  The name does not matter for Cloudflare Pages.
+- **Toolchain versions (latest on 2026-12-16):** Vite 8, React 19, TypeScript 7, Vitest 5,
+  Playwright 1.66, vite-plugin-pwa 2, chess.js 1.4, react-chessboard 5.12, stockfish 19.0.2.
+  `npm audit` reports 4 moderate issues in workbox's build-time dependencies only (not shipped).
+- **Engine files** are copied from `node_modules/stockfish` into `public/engine/` by
+  `scripts/copy-engine.mjs` before `dev` and `build` (not committed). They are served as plain
+  static files and loaded with `new Worker('/engine/stockfish-19-lite-single.js')`; no bundling.
+  The service worker precaches them (≈1.9 MB) so the engine works offline.
+- **Node version** pinned with `.node-version` (22) so Cloudflare Pages uses a Node that Vite 8 supports.
+- **Engine wrapper** (`src/engine/engine.ts`) handles one worker; the pool and passes are stage 2.
+  Search uses `go nodes N` with `MultiPV`, results from the last complete (non-bound) info line per PV.
+- **Workers planned:** `min(4, cores − 1)`, at least 1, capped at 2 on phones (detected by user agent).
+- **CORS finding (from the cloud session, 2026-12-16):** plain GET responses carry
+  `Access-Control-Allow-Origin: *` on all three endpoints; an OPTIONS preflight gets 403.
+  So the client must never add custom headers. From the cloud session's headless Chromium,
+  chess.com's Cloudflare bot protection answered with a "Just a moment" challenge (403, no CORS
+  header), which the browser reports as a CORS failure. curl from the same machine got 200.
+  This is why the real answer must come from the phone. If the phone is blocked too, note that
+  a Cloudflare Worker proxy may get the same bot challenge (it also runs in a data centre).
+- **Archive rate limit:** one games request from the cloud IP got 403 "Archive crawl was too
+  heavy" (curl, no compression); with `Accept-Encoding: gzip` and a normal User-Agent it worked.
+  Browsers always send both. Keep requests sequential and rare.
+- **Publish-delay test:** you finish a game, then tap Start. If a game that ended within the last
+  15 minutes is already in the API at the first check, the result is "≤ X" (X = time from game end
+  to that check). Otherwise the page waits for a game newer than the newest one seen and reports a
+  range "between the last check without it and the first check with it". It checks every minute,
+  immediately when the page becomes visible again, keeps the screen awake where allowed, survives
+  reloads, and gives up after 90 minutes. "Not this game" ignores a wrong match and keeps waiting.
+- **Engine test position:** the reference game before 20. Nd5. The "10 positions" button spreads
+  10 positions over the reference game and estimates a 40-move game (81 positions) as
+  `average time × 81 ÷ planned workers`.
+- **The stage 1 page shows technical details** (status codes, nodes per second). It is a test page;
+  the "no technical terms" rule applies to the real app from stage 2 on.
+
+## Stage 2
+
+- **Engines:** every search starts with `ucinewgame` (hash cleared) and all engines use the same
+  options (`src/engine/settings.ts`, Hash 32 MB). With a node limit this makes results identical
+  whichever engine of the pool runs a position, and identical in Node and the browser.
+- **Node engines** run in worker threads (the stockfish npm build keeps module-level state).
+- **Pool:** `min(4, cores − 1)`, at least 1, at most 2 on phones (user agent). Priorities: "now"
+  (reserved for Go deeper) > pass 1 > pass 2.
+- **Summary "done"** when pass 1 is complete; pass 2 (30 of 52 positions in the reference game,
+  ≈ 40 s on 2–3 cores) keeps running and updates labels quietly, as the spec asks.
+- **Report building** caches everything that depends only on the moves (SEE, SAN), so it costs
+  < 1 ms per update; before that it took 300 ms and slowed the whole analysis 3×.
+- **Scoring decisions** (curve, label precedence, Brilliant/Great/Miss thresholds, Game Rating
+  model) are documented in `src/scoring/config.ts` and `calibration/README.md`. Summary:
+  k rises linearly from 0.0025 at rating 700 to 0.00368 at 2200; win chance capped at 97.5 % for
+  any non-final position (mate-in-n included); precedence Forced > Book > Brilliant > Great > Best
+  (engine first choice or a mating move) > Miss > loss bands. Game Rating = rating + 14.64 ×
+  (accuracy − 40.83), rounded to 50 (fits only the two known points).
+- **Book:** lichess-org/chess-openings (CC0), stored as a hashed lookup (`src/scoring/openings.json`, 297 KB).
+- **Paste:** reads the clipboard; if the browser refuses, a text box opens. Game links show a
+  sentence that links work once accounts exist (stage 4). The last pasted game is kept in
+  localStorage until IndexedDB storage arrives in stage 4.
+- **Stage 1 page** moved to `/#check`.
+- **Start Review / tapping a count** show a short note until the review screen exists (stage 3).
+
+## Stage 3
+
+- **Pieces:** Lichess "cburnett" SVG set (Colin M.L. Burnett, GPLv2+ / CC BY-SA 3.0), unmodified,
+  in `public/pieces/cburnett/`; attribution in `licenses/pieces-cburnett.md`. The board library's
+  default pieces were not used because their origin is not documented.
+- **Sounds:** synthesised with the Web Audio API (move, capture, check); no sound files. Mute is
+  remembered (`kibitz.muted`).
+- **Routes:** `#review` (start position) and `#review=<ply>`; opening the review pushes a history
+  entry so Android's back gesture returns to the Summary; stepping only replaces the hash.
+- **Next key moment** covers mistake, miss, blunder, great and brilliant, and wraps around.
+- **Retry** is judged by a fresh engine check of the tried move: Correct when it is the engine's
+  best move or loses ≤ 0.02 expected points (Excellent or better).
+- **Budgets:** exploration/retry 150k nodes, Go deeper 8M nodes, both at "now" priority in the
+  shared pool (`src/app/engineService.ts`).
+- **Explanations** (`src/explain/`) are rule-based from engine lines played out on the board;
+  precedence and wording are documented at the top of `explainMove.ts`.
+- **Small screens:** the board leaves 370 px of height for the rest of the review, so the move
+  card and its buttons stay visible on 375×667.
