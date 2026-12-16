@@ -4,7 +4,7 @@ import { parsePgn } from './game/pgn';
 import type { Color, Label, ParsedGame } from './shared/types';
 import { CheckPage } from './stage1/CheckPage';
 import { HomeScreen } from './ui/HomeScreen';
-import { LABEL_NAMES, SIDE_NAMES } from './ui/labels';
+import { labelPlural, SIDE_NAMES } from './ui/labels';
 import { loadLastPgn, saveLastPgn } from './ui/lastGame';
 import { usePasteFlow } from './ui/PasteFlow';
 import { SummaryScreen } from './ui/SummaryScreen';
@@ -47,7 +47,7 @@ function ReviewApp() {
   const clearToast = useCallback(() => setToast(null), []);
 
   const onOpenLabel = useCallback((label: Label, color: Color) => {
-    setToast(`Soon this opens the review at ${SIDE_NAMES[color]}’s first ${LABEL_NAMES[label]} move.`);
+    setToast(`Soon this opens the review at ${SIDE_NAMES[color]}’s first ${labelPlural(label, 1)}.`);
   }, []);
   const onStartReview = useCallback(() => setToast('The move-by-move review arrives in the next update.'), []);
 

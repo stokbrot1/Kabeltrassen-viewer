@@ -14,7 +14,7 @@ export function HomeScreen({ onPaste }: { onPaste(): void }) {
           <AppMark size={84} />
         </div>
         <h1 className="home-title">Kibitz</h1>
-        <p className="home-lead">Your chess.com games, reviewed move by move, right on your phone.</p>
+        <p className="home-lead">Your chess.com games, reviewed move by move: what went well, what went wrong.</p>
 
         <button type="button" className="kz-btn kz-btn-primary kz-btn-hero home-paste" onClick={onPaste} data-testid="paste-button">
           <PasteIcon size={22} />
