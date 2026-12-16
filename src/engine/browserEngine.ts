@@ -3,6 +3,7 @@
  * The engine file is served as a static file (see scripts/copy-engine.mjs).
  */
 import { ENGINE_URL } from './engine';
+import { ENGINE_OPTIONS } from './settings';
 import { UciSession } from './uciSession';
 
 export function createBrowserEngine(url: string = ENGINE_URL): UciSession {
@@ -23,5 +24,5 @@ export function createBrowserEngine(url: string = ENGINE_URL): UciSession {
       onError = fn;
     },
     close: () => worker.terminate(),
-  });
+  }, ENGINE_OPTIONS);
 }

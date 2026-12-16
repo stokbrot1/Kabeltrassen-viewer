@@ -92,6 +92,9 @@ export class UciSession implements AnalysisEngine {
     signal?.addEventListener('abort', onAbort);
     try {
       this.transport.send(`setoption name MultiPV value ${req.multipv}`);
+      // Clear the hash so every search starts from the same state: with a node limit this makes
+      // results repeatable, whichever engine of the pool runs the position and in what order.
+      this.transport.send('ucinewgame');
       await this.isReady();
       // Checked synchronously right before `go`: an abort after this point sends `stop` after `go`.
       if (signal?.aborted) throw abortError();

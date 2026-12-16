@@ -7,6 +7,7 @@
  */
 import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
+import { ENGINE_OPTIONS } from './settings';
 import { UciSession } from './uciSession';
 
 const require = createRequire(import.meta.url);
@@ -31,6 +32,6 @@ export function createNodeEngine(): UciSession {
       },
       close: () => void worker.terminate(),
     },
-    { Hash: 32 },
+    ENGINE_OPTIONS,
   );
 }
