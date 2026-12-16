@@ -114,7 +114,7 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - [x] Reviewer pass 2, then fix what it finds.
 - [ ] iOS and real desktop chess.com: not tested, no device / host blocked.
 - [ ] Calibration: mean difference 6.5 points on test games, only 36% of sides within 3 points.
-  Reference game within 3 for White (91.9 vs 91.6), Black 79.0 vs 80.6.
+  The reference game is within 3 for both sides (91.9 vs 91.6, 79.0 vs 80.6).
 
 ## Stage 6: desktop extension (built, needs the user's test)
 
