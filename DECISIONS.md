@@ -42,3 +42,28 @@ Small decisions made without asking, newest last. Change any of them freely.
   `average time × 81 ÷ planned workers`.
 - **The stage 1 page shows technical details** (status codes, nodes per second). It is a test page;
   the "no technical terms" rule applies to the real app from stage 2 on.
+
+## Stage 2
+
+- **Engines:** every search starts with `ucinewgame` (hash cleared) and all engines use the same
+  options (`src/engine/settings.ts`, Hash 32 MB). With a node limit this makes results identical
+  whichever engine of the pool runs a position, and identical in Node and the browser.
+- **Node engines** run in worker threads (the stockfish npm build keeps module-level state).
+- **Pool:** `min(4, cores − 1)`, at least 1, at most 2 on phones (user agent). Priorities: "now"
+  (reserved for Go deeper) > pass 1 > pass 2.
+- **Summary "done"** when pass 1 is complete; pass 2 (30 of 52 positions in the reference game,
+  ≈ 40 s on 2–3 cores) keeps running and updates labels quietly, as the spec asks.
+- **Report building** caches everything that depends only on the moves (SEE, SAN), so it costs
+  < 1 ms per update; before that it took 300 ms and slowed the whole analysis 3×.
+- **Scoring decisions** (curve, label precedence, Brilliant/Great/Miss thresholds, Game Rating
+  model) are documented in `src/scoring/config.ts` and `calibration/README.md`. Summary:
+  k rises linearly from 0.0025 at rating 700 to 0.00368 at 2200; win chance capped at 97.5 % for
+  any non-final position (mate-in-n included); precedence Forced > Book > Brilliant > Great > Best
+  (engine first choice or a mating move) > Miss > loss bands. Game Rating = rating + 14.64 ×
+  (accuracy − 40.83), rounded to 50 (fits only the two known points).
+- **Book:** lichess-org/chess-openings (CC0), stored as a hashed lookup (`src/scoring/openings.json`, 297 KB).
+- **Paste:** reads the clipboard; if the browser refuses, a text box opens. Game links show a
+  sentence that links work once accounts exist (stage 4). The last pasted game is kept in
+  localStorage until IndexedDB storage arrives in stage 4.
+- **Stage 1 page** moved to `/#check`.
+- **Start Review / tapping a count** show a short note until the review screen exists (stage 3).
