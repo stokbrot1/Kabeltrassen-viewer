@@ -241,9 +241,14 @@ async function main() {
     if (totals.moveLabelsKnown) md.push(...confusionTable(totals.confusion), '');
   }
   if (sets.length) console.log(`\n(overrides: ${sets.join(', ')}; RESULTS.md not written)`);
-  if (write) writeFileSync(RESULTS, md.join('\n'));
+  if (write) {
+    const old = existsSync(RESULTS) ? readFileSync(RESULTS, 'utf8') : '';
+    const tail = old.includes('## Accuracy against chess.com') ? '\n\n## Accuracy against chess.com' + old.split('## Accuracy against chess.com')[1] : '';
+    writeFileSync(RESULTS, md.join('\n').trimEnd() + tail);
+  }
   pool?.forEach((e) => e.dispose());
   process.exit(0);
 }
 
-void main();
+if (flag('--api')) void import('./calibrate-api').then((m) => m.main()).then(() => process.exit(0));
+else void main();
