@@ -28,7 +28,7 @@ export interface ReviewBoardProps {
 
 const LIGHT: React.CSSProperties = { backgroundColor: 'var(--sq-light)' };
 const DARK: React.CSSProperties = { backgroundColor: 'var(--sq-dark)' };
-const BOARD_STYLE: React.CSSProperties = { borderRadius: 6, overflow: 'hidden', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', position: 'relative' };
+const BOARD_STYLE: React.CSSProperties = { borderRadius: 4, overflow: 'hidden', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', position: 'relative' };
 const NOTATION_LIGHT: React.CSSProperties = { color: 'var(--sq-dark-ink)', fontWeight: 700 };
 const NOTATION_DARK: React.CSSProperties = { color: 'var(--sq-light-ink)', fontWeight: 700 };
 const ALPHA: React.CSSProperties = { position: 'absolute', bottom: 1, right: 3, fontSize: 'clamp(8px, 2.4vw, 12px)', userSelect: 'none' };
@@ -36,10 +36,10 @@ const NUMERIC: React.CSSProperties = { position: 'absolute', top: 2, left: 3, fo
 const DROP: React.CSSProperties = { boxShadow: 'inset 0 0 0 3px var(--sq-drop)' };
 const GHOST: React.CSSProperties = { opacity: 0.35 };
 const ARROW_OPTIONS = {
-  colors: { default: '#5ec27a', shift: '#5ec27a', ctrl: '#5ec27a', alt: '#5ec27a', meta: '#5ec27a' },
-  color: '#5ec27a',
-  secondaryColor: '#5ec27a',
-  tertiaryColor: '#5ec27a',
+  colors: { default: '#f7a23b', shift: '#f7a23b', ctrl: '#f7a23b', alt: '#f7a23b', meta: '#f7a23b' },
+  color: '#f7a23b',
+  secondaryColor: '#f7a23b',
+  tertiaryColor: '#f7a23b',
   arrowLengthReducerDenominator: 6,
   sameTargetArrowLengthReducerDenominator: 4,
   arrowWidthDenominator: 6,
@@ -48,7 +48,7 @@ const ARROW_OPTIONS = {
   activeOpacity: 0.6,
   arrowStartOffset: 0.15,
 };
-const ARROW_COLOR = '#3fb466';
+const ARROW_COLOR = '#f7a23b';
 
 function legalTargets(fen: string, from: string): string[] {
   try {

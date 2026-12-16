@@ -47,20 +47,29 @@ export function PlayIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-/** The app mark: a 2×2 board tile with a rising line (same artwork as public/icon.svg). */
+/** The app mark: a chunky "K" on a pressable green tile, set a little off-square (same artwork as public/icon.svg). */
 export function AppMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false" className="app-mark">
-      <rect width="512" height="512" rx="112" fill="#121418" />
-      <g transform="translate(96 96)">
-        <rect width="160" height="160" fill="#2a2f38" />
-        <rect x="160" y="160" width="160" height="160" fill="#2a2f38" />
-        <rect x="160" width="160" height="160" fill="#1b1f26" />
-        <rect y="160" width="160" height="160" fill="#1b1f26" />
+      <rect width="512" height="512" rx="96" fill="#45753c" />
+      <rect width="512" height="472" rx="96" fill="#81b64c" />
+      <g transform="rotate(-5 256 236)" fill="none" stroke="#fff" strokeWidth="76">
+        <path d="M168 96 V376" />
+        <path d="M348 96 L222 240" />
+        <path d="M262 214 L360 376" />
       </g>
-      <path d="M120 352 L200 288 L264 316 L392 160" fill="none" stroke="#f0b43c" strokeWidth="36" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="392" cy="160" r="30" fill="#f0b43c" />
     </svg>
+  );
+}
+
+/** Lowercase, slightly tilted word with a green block after it. */
+export function Wordmark({ size = 24 }: { size?: number }) {
+  return (
+    <span className="wordmark" style={{ fontSize: size }}>
+      <span aria-hidden="true">kibitz</span>
+      <i aria-hidden="true" />
+      <span className="visually-hidden">Kibitz</span>
+    </span>
   );
 }
 
