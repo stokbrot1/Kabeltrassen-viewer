@@ -161,6 +161,23 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
     [clampPly, game, ply],
   );
 
+  // On phones the panel scrolls: after a jump from the list or graph, bring the explanation back into view.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const revealCard = useCallback(() => {
+    const el = panelRef.current;
+    if (el && el.scrollTop > 0) el.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+  const jumpFromPanel = useCallback(
+    (target: number) => {
+      goTo(target);
+      revealCard();
+    },
+    [goTo, revealCard],
+  );
+  useEffect(() => {
+    if (mode.kind !== 'game') revealCard();
+  }, [mode.kind, revealCard]);
+
   const keyTarget = useMemo(() => nextKeyMoment(moves, ply), [moves, ply]);
 
   const stepExplore = useCallback(
@@ -372,7 +389,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
     ) : null;
 
   const canDeeper = mode.kind !== 'retry' && !isOver(boardFen) && !deepDone && !deepLoading;
-  const deeperButton = mode.kind !== 'retry' && !isOver(boardFen) && (
+  const deeperButton = mode.kind !== 'retry' && !isOver(boardFen) && !deepDone && (
     <button type="button" className="kz-btn kz-btn-quiet rv-action" onClick={() => setDeeperFen(boardFen)} disabled={!canDeeper} data-testid="go-deeper">
       {deepLoading ? <Spinner /> : <DeeperIcon />}
       Go deeper
@@ -388,7 +405,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
       <section className="rv-card is-retry" data-testid="retry-card" data-verdict={mode.verdict ?? ''}>
         <div className="rv-card-head">
           <RetryIcon size={22} />
-          <h2 className="rv-title">{!a ? `Find a better move for ${mover}` : mode.verdict === 'checking' ? `Checking ${a.san}…` : mode.verdict === 'correct' ? 'Correct!' : 'Not quite — try again'}</h2>
+          <h2 className="rv-title">{`Find a better move for ${mover}`}</h2>
           {mode.verdict === 'checking' && <Spinner />}
         </div>
         <p className="rv-text" data-testid="retry-text">
@@ -400,9 +417,9 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
                 : `Correct! ${a.san} is the best move.`
               : mode.verdict === 'wrong'
                 ? mode.showBest && m
-                  ? `${a.san} is not good enough here. The best move was ${m.bestSan}.`
-                  : `${a.san} is not good enough here. Try another move.`
-                : 'One moment.'}
+                  ? `Not quite — ${a.san} gives away too much. The best move was ${m.bestSan}.`
+                  : `Not quite — try again. ${a.san} gives away too much here.`
+                : `Checking ${a.san}…`}
         </p>
         <div className="rv-actions">
           {a && mode.verdict === 'wrong' && (
@@ -435,7 +452,9 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
           {exploreEval.status === 'loading' ? <Spinner /> : null}
           <EvalChip pos={exploreEval.status === 'done' ? exploreEval.eval : undefined} testId="explore-eval" />
         </div>
-        <p className="rv-text">{lineText ? lineText : base >= 0 ? `From the position after ${moveNumber(game.moves[base]!.fenBefore)} ${game.moves[base]!.san}` : 'From the starting position'}</p>
+        <p className="rv-text">
+          <span className="rv-muted">{base >= 0 ? `After ${moveNumber(game.moves[base]!.fenBefore)} ${game.moves[base]!.san}:` : 'From the start:'}</span> {lineText || '…'}
+        </p>
         <p className="rv-line" data-testid="explore-line">
           {exploreEval.status === 'done'
             ? best
@@ -566,10 +585,10 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
       </div>
 
       <div className="rv-side">
-        <div className="rv-panel">
+        <div className="rv-panel" ref={panelRef}>
           {card}
           <EvalGraph series={series} marks={marks} ply={mode.kind === 'game' ? ply : mode.kind === 'retry' ? mode.ply : mode.basePly} onJump={goTo} />
-          <MoveList sans={sans} labels={labels} ply={mode.kind === 'game' ? ply : -2} onJump={goTo} />
+          <MoveList sans={sans} labels={labels} ply={mode.kind === 'game' ? ply : -2} onJump={jumpFromPanel} />
         </div>
         <nav className="rv-nav" aria-label="Move navigation">
           <button type="button" className="rv-nav-btn" onClick={prev} disabled={navDisabled || atStart} aria-label="Previous move" data-testid="prev">
