@@ -97,7 +97,7 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - [ ] Waiting screen has no screenshot; background re-check of sync failures only after retry.
 - [x] Redesign (chess.com-like colours, much less text); see DECISIONS.md.
 
-## Stage 5: polish and independent review (in progress)
+## Stage 5: polish and independent review (done)
 
 ### Finished
 - Reviewer pass 1 findings fixed: landscape review, 44 px move rows, dashes for sides without
@@ -106,11 +106,15 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - Calibration on 50 API games (julian_nds, stokbrot, magnuscarlsen; 35 train / 15 test):
   test mean abs diff 7.19 → 6.47; `kLow` 0.0035, `weightMax` 6; SCORING_VERSION 2. Numbers in README.
 - README: live URL, Android install steps, S22+ measurements.
-- Tests: 229 unit, Playwright 102/102 (phone-375, pixel7, desktop).
+- Reviewer pass 2: all pass-1 fixes confirmed; its new findings fixed (see DECISIONS
+  "Reviewer pass 2"). Done-means checked by the reviewer: all PASS that can be tested here.
+- Tests: 236 unit, Playwright 110 passed + 2 desktop-only skips (phone-375, pixel7, desktop).
 
 ### Open
-- [ ] Reviewer pass 2, then fix what it finds.
-- [ ] Desktop sharing (Stage 6, extension) and iOS: not tested, no device.
+- [x] Reviewer pass 2, then fix what it finds.
+- [ ] iOS and real desktop chess.com: not tested, no device / host blocked.
+- [ ] Calibration: mean difference 6.5 points on test games, only 36% of sides within 3 points.
+  Reference game within 3 for White (91.9 vs 91.6), Black 79.0 vs 80.6.
 
 ## Stage 6: desktop extension (built, needs the user's test)
 
@@ -126,4 +130,5 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - [ ] The real chess.com page was never inspected (blocked here). User test on the PC.
 
 ## Next step
-Finish Stage 5 (reviewer pass 2), open a PR, report to the user. Stage 6 waits for the user.
+All stages built. PR open from `claude/exciting-turing-7yo1g1` to `main`. Wait for the user's
+tests (extension on the PC, phone after merge), then fix what they report.

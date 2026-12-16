@@ -129,3 +129,16 @@ Small decisions made without asking, newest last. Change any of them freely.
 - The service worker now passes requests for files it did not precache (any path with an
   extension) to the network instead of answering with `index.html`, so the zip downloads.
 - The extension has no permissions and no background script; it only adds buttons and opens a tab.
+
+## Reviewer pass 2 (fixed / kept)
+- Fixed: share text with a bare "Chess.com" before the link; a mate or stalemate with no result
+  token counts as finished; Chess960 with HFhf castling says "standard chess only"; board pieces
+  are no longer 28 Tab stops; the current move stays in view on desktop and in landscape (the move
+  list fills the panel there); full-width "All accounts" row; visible black side square; wording
+  (unknown player, "Waiting for chess.com to publish this game", one explanation sentence).
+- Adding an account during a 429 retries once after 5 s and then shows "chess.com is busy";
+  background syncs keep the 5 s / 15 s backoff.
+- Kept: pass 2 changes numbers after the report is shown, without an indicator. The spec says
+  "Update labels quietly". A reload during pass 2 re-analyses (analysis cannot resume).
+- Kept: unreviewed games show no accuracy in the list (chess.com's own accuracy is not shown
+  anywhere; Kibitz's numbers only). The ~70 ms flash after adding an account was left as is.
