@@ -1,0 +1,130 @@
+/**
+ * Every scoring threshold and tunable parameter lives here, and only here.
+ * Expected points (0..1) are always for the player who made the move.
+ * See calibration/README.md and calibration/RESULTS.md for how they were tuned.
+ */
+export const SCORING_CONFIG = {
+  /** Rating used when the PGN has no rating for a player. */
+  defaultRating: 1200,
+
+  /**
+   * Win chance curve: win% = 50 + 50 * (2 / (1 + exp(-k * cp)) - 1).
+   * k grows linearly with the mover's rating between the two anchors and is
+   * clamped outside them. A flatter curve (small k) at low ratings means a
+   * pawn is worth fewer winning chances, as chess.com says it does.
+   */
+  winChance: {
+    kLow: 0.0025,
+    ratingLow: 700,
+    kHigh: 0.00368208, // Lichess constant
+    ratingHigh: 2200,
+    /**
+     * Centipawn scores are clamped to ±cpCeiling (Lichess does the same with 1000).
+     * Mate in n (not yet delivered) counts as ±cpCeiling too, so a forced mate is
+     * "as winning as it gets" on the curve, but never quite 100%. Only a delivered
+     * checkmate is exactly 1 / 0.
+     */
+    cpCeiling: 1000,
+  },
+
+  /**
+   * Plain labels by expected points lost (mover's view), chess.com's published cutoffs:
+   * Excellent ≤ excellentMax < Good ≤ goodMax < Inaccuracy < mistakeFrom ≤ Mistake < blunderFrom ≤ Blunder.
+   */
+  labels: {
+    excellentMax: 0.02,
+    goodMax: 0.05,
+    mistakeFrom: 0.1,
+    blunderFrom: 0.2,
+  },
+
+  brilliant: {
+    /** Material (pawn units: P1 N3 B3 R5 Q9) the mover must give up, net, to count as a sacrifice. */
+    minSacrifice: 2,
+    /** Pieces worth at least this much can be "sacrificed" (3 = knight/bishop and up). */
+    minPieceValue: 3,
+    maxLoss: 0.02,
+    minExpectedAfter: 0.5,
+    /** Second-best line must be below this, so the sacrifice actually mattered. */
+    maxSecondBest: 0.95,
+    /** Below this rating the more generous values are used. */
+    generousBelowRating: 1200,
+    maxLossGenerous: 0.03,
+    minExpectedAfterGenerous: 0.45,
+    maxSecondBestGenerous: 0.97,
+  },
+
+  great: {
+    /** Second-best line loses at least this much compared to the best line. */
+    minGap: 0.1,
+    /** "Changes the category" criterion: losing below this, winning above `winning`. */
+    losing: 0.3,
+    winning: 0.7,
+    /** A category change only counts with at least this gap (filters pure noise at a boundary). */
+    minGapForCategoryChange: 0.05,
+    /** Exclude moves with fewer legal alternatives than this (forced-ish king moves etc.). */
+    minLegalMoves: 3,
+  },
+
+  miss: {
+    /** The opponent's previous move lost at least this much (= a Mistake or Blunder). */
+    opponentMinLoss: 0.1,
+    /** I could have been winning: expected points before my move (best line) at least this. */
+    winningAvailable: 0.7,
+    /** My move left me equal or worse: expected points after at most this. */
+    leftEqualOrWorse: 0.6,
+    /** If my move leaves me at or below this, it is a Blunder rather than a Miss. */
+    clearlyLosing: 0.3,
+  },
+
+  /** Lichess move accuracy curve: a * exp(-b * winPercentLoss) - c (+ bonus), clamped 0..100. */
+  accuracy: {
+    a: 103.1668,
+    b: 0.04354,
+    c: 3.1669,
+    bonus: 0,
+  },
+
+  /** Lichess game accuracy: volatility weights from a sliding window of win%. */
+  gameAccuracy: {
+    windowMin: 2,
+    windowMax: 8,
+    /** Window size = plies / windowDivisor, clamped to [windowMin, windowMax]. */
+    windowDivisor: 10,
+    weightMin: 0.5,
+    weightMax: 12,
+    /** Harmonic mean floor per move, so one 0% move does not make the mean 0. */
+    harmonicFloor: 1,
+  },
+
+  /**
+   * Game Rating = rating + accuracySlope * (accuracy - accuracyPivot)
+   *              + lossSlope * (averageLoss - lossPivot), rounded to 50, clamped.
+   * Fitted to exactly two chess.com points (707 / 91.6 → 1450, 668 / 80.6 → 1250).
+   * Two points fix two parameters; lossSlope stays 0 until more games exist.
+   */
+  gameRating: {
+    accuracySlope: 161 / 11,
+    accuracyPivot: 91.6 - 743 / (161 / 11),
+    lossSlope: 0,
+    lossPivot: 0.05,
+    min: 100,
+    max: 3200,
+    roundTo: 50,
+  },
+
+  pass2: {
+    /** Re-search moves that lost at least this much. */
+    minLoss: 0.05,
+    /** Re-search when the loss is this close to a label boundary. */
+    boundaryMargin: 0.012,
+    /** Candidate Great: played the best move and the second-best gap is at least this. */
+    greatCandidateGap: 0.05,
+    /** Candidate Brilliant: sacrifice and loss up to this. */
+    brilliantCandidateMaxLoss: 0.06,
+    /** Candidate Miss: opponent's previous move lost at least this. */
+    missCandidateOpponentLoss: 0.07,
+  },
+};
+
+export type ScoringConfig = typeof SCORING_CONFIG;
