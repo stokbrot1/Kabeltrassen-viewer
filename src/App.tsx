@@ -107,7 +107,7 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
     const r = parsePgn(pgn);
     return r.ok ? r.game : null;
   }, [pgn]);
-  const review = useGameReview(game);
+  const review = useGameReview(game, record?.id);
 
   // Something arrived by Paste, Share or a URL fragment.
   const routeRef = useRef(route);

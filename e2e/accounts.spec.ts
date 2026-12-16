@@ -105,6 +105,15 @@ test('first open: username, profile, then the newest game is reviewed', async ({
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
+test('a finished review shows its accuracy in the games list', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await addFirstAccount(page, 'stokbrot');
+  await expect(page.locator('[data-testid=summary][data-complete=true]')).toBeVisible({ timeout: 90_000 });
+  await page.getByTestId('games-tab').click();
+  await expect(page.getByTestId('game-row').first().getByTestId('game-accuracy')).toHaveText(/^\d{1,3}\.\d$/);
+});
+
 test('an unknown username gets one sentence', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');

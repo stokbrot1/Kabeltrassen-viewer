@@ -103,3 +103,11 @@ Small decisions made without asking, newest last. Change any of them freely.
 - **Redesign (after user feedback):** colours close to chess.com's dark palette, green primary
   button with a darker edge, much less text, no taglines or footers. Only colours and general feel
   are borrowed; no logo, art, pieces or sounds.
+
+## Review follow-ups (before Stage 5)
+- Hover styles apply only on devices with a mouse (`@media (hover: hover)`), so taps on the phone leave no stuck highlight.
+- The move list is one Tab stop (roving tabindex); arrow keys move through the game and focus follows the current move.
+- A PGN ending in a dangling move number ("… 23." or "… 23...") is accepted: the number is dropped before parsing.
+- Bug: reports were stored under the PGN hash instead of the game's id, so the Games list never showed accuracy. The app now passes the record id; old reports are re-analysed once.
+- A 429 while syncing stays quiet: retry after 5 s and 15 s, the banner only if both fail. The loading state shows meanwhile. The spec asks for nothing faster.
+- The small square in a Games row is the colour played (chess.com convention, with a tooltip); kept.
