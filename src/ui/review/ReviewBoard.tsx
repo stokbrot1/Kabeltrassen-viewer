@@ -1,0 +1,184 @@
+import { Chess, type Square } from 'chess.js';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chessboard, type Arrow, type ChessboardOptions, type PieceDropHandlerArgs, type PieceHandlerArgs, type SquareHandlerArgs } from 'react-chessboard';
+import type { Color, Label } from '../../shared/types';
+import { LabelIcon } from '../icons/LabelIcon';
+import { PIECES } from './pieces';
+
+export interface BoardMove {
+  from: string;
+  to: string;
+  promotion?: string;
+}
+
+export interface ReviewBoardProps {
+  fen: string;
+  orientation: Color;
+  lastMove: { from: string; to: string } | null;
+  badge: { square: string; label: Label } | null;
+  /** Best-move arrow, as UCI (e.g. "g1f3"); null for none. */
+  arrowUci: string | null;
+  /** Tint of the last-move squares: normal, or a "wrong try" tint. */
+  tone?: 'normal' | 'wrong' | 'right';
+  /** Whether the side to move may move pieces (drag or tap-tap). */
+  interactive: boolean;
+  /** Called with a legal move; the parent changes `fen`. */
+  onMove(move: BoardMove): void;
+}
+
+const LIGHT: React.CSSProperties = { backgroundColor: 'var(--sq-light)' };
+const DARK: React.CSSProperties = { backgroundColor: 'var(--sq-dark)' };
+const BOARD_STYLE: React.CSSProperties = { borderRadius: 6, overflow: 'hidden', width: '100%', height: '100%', display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', position: 'relative' };
+const NOTATION_LIGHT: React.CSSProperties = { color: 'var(--sq-dark-ink)', fontWeight: 700 };
+const NOTATION_DARK: React.CSSProperties = { color: 'var(--sq-light-ink)', fontWeight: 700 };
+const ALPHA: React.CSSProperties = { position: 'absolute', bottom: 1, right: 3, fontSize: 'clamp(8px, 2.4vw, 12px)', userSelect: 'none' };
+const NUMERIC: React.CSSProperties = { position: 'absolute', top: 2, left: 3, fontSize: 'clamp(8px, 2.4vw, 12px)', userSelect: 'none' };
+const DROP: React.CSSProperties = { boxShadow: 'inset 0 0 0 3px var(--sq-drop)' };
+const GHOST: React.CSSProperties = { opacity: 0.35 };
+const ARROW_OPTIONS = {
+  colors: { default: '#5ec27a', shift: '#5ec27a', ctrl: '#5ec27a', alt: '#5ec27a', meta: '#5ec27a' },
+  color: '#5ec27a',
+  secondaryColor: '#5ec27a',
+  tertiaryColor: '#5ec27a',
+  arrowLengthReducerDenominator: 6,
+  sameTargetArrowLengthReducerDenominator: 4,
+  arrowWidthDenominator: 6,
+  activeArrowWidthMultiplier: 0.9,
+  opacity: 0.85,
+  activeOpacity: 0.6,
+  arrowStartOffset: 0.15,
+};
+const ARROW_COLOR = '#3fb466';
+
+function legalTargets(fen: string, from: string): string[] {
+  try {
+    return new Chess(fen).moves({ square: from as Square, verbose: true }).map((m) => m.to);
+  } catch {
+    return [];
+  }
+}
+
+function toMove(fen: string): 'w' | 'b' {
+  return fen.split(' ')[1] === 'b' ? 'b' : 'w';
+}
+
+function isPromotion(fen: string, from: string, to: string): boolean {
+  try {
+    const p = new Chess(fen).get(from as Square);
+    return !!p && p.type === 'p' && (to[1] === '8' || to[1] === '1');
+  } catch {
+    return false;
+  }
+}
+
+/** The board. Memoised: it re-renders only when what it shows changes, never on report updates. */
+export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMove, badge, arrowUci, tone = 'normal', interactive, onMove }: ReviewBoardProps) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const onMoveRef = useRef(onMove);
+  useEffect(() => {
+    onMoveRef.current = onMove;
+  }, [onMove]);
+  // A new position clears any selection.
+  const [prevFen, setPrevFen] = useState(fen);
+  if (prevFen !== fen) {
+    setPrevFen(fen);
+    setSelected(null);
+  }
+
+  const targets = useMemo(() => (selected ? legalTargets(fen, selected) : []), [fen, selected]);
+
+  const tryMove = useCallback(
+    (from: string, to: string): boolean => {
+      if (!legalTargets(fen, from).includes(to)) return false;
+      onMoveRef.current({ from, to, ...(isPromotion(fen, from, to) ? { promotion: 'q' } : {}) });
+      return true;
+    },
+    [fen],
+  );
+
+  const canDragPiece = useCallback(({ piece }: PieceHandlerArgs) => interactive && piece.pieceType[0] === toMove(fen), [interactive, fen]);
+
+  const onPieceDrop = useCallback(
+    ({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
+      setSelected(null);
+      if (!interactive || !targetSquare || sourceSquare === targetSquare) return false;
+      return tryMove(sourceSquare, targetSquare);
+    },
+    [interactive, tryMove],
+  );
+
+  const onSquareClick = useCallback(
+    ({ piece, square }: SquareHandlerArgs) => {
+      if (!interactive) return;
+      if (selected && selected !== square && targets.includes(square)) {
+        setSelected(null);
+        tryMove(selected, square);
+        return;
+      }
+      if (piece && piece.pieceType[0] === toMove(fen) && square !== selected) setSelected(square);
+      else setSelected(null);
+    },
+    [interactive, selected, targets, tryMove, fen],
+  );
+
+  const squareRenderer = useCallback(
+    ({ square, children }: SquareHandlerArgs & { children?: React.ReactNode }) => {
+      const isLast = !!lastMove && (lastMove.from === square || lastMove.to === square);
+      const cls = ['rv-sq'];
+      if (isLast) cls.push(`is-last tone-${tone}`);
+      if (square === selected) cls.push('is-selected');
+      const isTarget = targets.includes(square);
+      return (
+        <div className={cls.join(' ')} data-sq={square}>
+          {children}
+          {isTarget && <span className="rv-dot" aria-hidden="true" />}
+          {badge && badge.square === square && (
+            <span className="rv-badge" data-testid="board-badge" data-label={badge.label}>
+              <LabelIcon label={badge.label} size={24} />
+            </span>
+          )}
+        </div>
+      );
+    },
+    [lastMove, tone, selected, targets, badge],
+  );
+
+  const arrows = useMemo<Arrow[]>(() => (arrowUci ? [{ startSquare: arrowUci.slice(0, 2), endSquare: arrowUci.slice(2, 4), color: ARROW_COLOR }] : []), [arrowUci]);
+
+  const options = useMemo<ChessboardOptions>(
+    () => ({
+      id: 'review',
+      position: fen,
+      boardOrientation: orientation,
+      pieces: PIECES,
+      boardStyle: BOARD_STYLE,
+      lightSquareStyle: LIGHT,
+      darkSquareStyle: DARK,
+      lightSquareNotationStyle: NOTATION_LIGHT,
+      darkSquareNotationStyle: NOTATION_DARK,
+      alphaNotationStyle: ALPHA,
+      numericNotationStyle: NUMERIC,
+      dropSquareStyle: DROP,
+      draggingPieceGhostStyle: GHOST,
+      animationDurationInMs: 170,
+      allowDragging: interactive,
+      allowDragOffBoard: false,
+      dragActivationDistance: 4,
+      allowDrawingArrows: false,
+      arrows,
+      arrowOptions: ARROW_OPTIONS,
+      clearArrowsOnPositionChange: false,
+      canDragPiece,
+      onPieceDrop,
+      onSquareClick,
+      squareRenderer,
+    }),
+    [fen, orientation, interactive, arrows, canDragPiece, onPieceDrop, onSquareClick, squareRenderer],
+  );
+
+  return (
+    <div className="rv-board" data-testid="board" data-fen={fen}>
+      <Chessboard options={options} />
+    </div>
+  );
+});
