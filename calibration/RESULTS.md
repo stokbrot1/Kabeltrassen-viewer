@@ -12,15 +12,15 @@ stokbrot (707) vs fahadkhan1059 (668), 51 plies
 
 | | White ours | White chess.com | Black ours | Black chess.com |
 |---|---|---|---|---|
-| Accuracy | 93.8 | 91.6 (+2.2) | 80.6 | 80.6 (-0.0) |
+| Accuracy | 93.8 | 91.6 (+2.2) | 79.5 | 80.6 (-1.1) |
 | Brilliant | 1 | 1 ✓ | 0 | 0 ✓ |
 | Great | 1 | 2 ✗ | 0 | 0 ✓ |
 | Best | 9 | 10 ✗ | 8 | 8 ✓ |
 | Excellent | 7 | - | 10 | - |
 | Good | 5 | - | 1 | - |
 | Book | 2 | - | 1 | - |
-| Inaccuracy | 0 | - | 4 | - |
-| Mistake | 1 | 1 ✓ | 0 | 3 ✗ |
+| Inaccuracy | 0 | - | 3 | - |
+| Mistake | 1 | 1 ✓ | 1 | 3 ✗ |
 | Miss | 0 | 0 ✓ | 0 | 0 ✓ |
 | Blunder | 0 | 0 ✓ | 1 | 1 ✓ |
 | Forced | 0 | - | 0 | - |
@@ -81,9 +81,95 @@ stokbrot (707) vs fahadkhan1059 (668), 51 plies
 | 46 | 24. Qb5 | excellent | 0.000 | 0.839 | 0.853 | Qc2 |  |
 | 47 | 24... c3 | excellent | 0.008 | 0.147 | 0.140 | Qe4 |  |
 | 48 | 25. Ra7 | brilliant | 0.004 | 0.861 | 0.857 | Qc4 |  |
-| 49 | 25... Qxa7 | inaccuracy | 0.068 | 0.144 | 0.076 | Qe4 |  |
-| 50 | 26. Qxe8# | best | 0.000 | 0.925 | 1.000 | Qxe8# |  |
+| 49 | 25... Qxa7 | mistake | 0.119 | 0.144 | 0.025 | Qe4 |  |
+| 50 | 26. Qxe8# | best | 0.000 | 0.975 | 1.000 | Qxe8# |  |
 
 </details>
 
-**Summary (Every position at 1,000,000 nodes):** mean absolute accuracy difference 1.10 over 2 sides; label counts matching chess.com 9 of 12 known cells (75%). No per-move labels yet, so no confusion table.
+**Summary (Every position at 1,000,000 nodes):** mean absolute accuracy difference 1.67 over 2 sides; label counts matching chess.com 9 of 12 known cells (75%). No per-move labels yet, so no confusion table.
+
+## App pipeline: pass 1 at 100,000, pass 2 at 1,500,000 nodes
+
+MultiPV 2, Stockfish 19 lite-single.
+
+### 001-reference
+
+stokbrot (707) vs fahadkhan1059 (668), 51 plies, pass 2 re-searched 21 of 52 positions
+
+| | White ours | White chess.com | Black ours | Black chess.com |
+|---|---|---|---|---|
+| Accuracy | 93.8 | 91.6 (+2.2) | 79.2 | 80.6 (-1.4) |
+| Brilliant | 1 | 1 ✓ | 0 | 0 ✓ |
+| Great | 1 | 2 ✗ | 0 | 0 ✓ |
+| Best | 9 | 10 ✗ | 9 | 8 ✗ |
+| Excellent | 9 | - | 9 | - |
+| Good | 3 | - | 2 | - |
+| Book | 2 | - | 1 | - |
+| Inaccuracy | 0 | - | 1 | - |
+| Mistake | 1 | 1 ✓ | 2 | 3 ✗ |
+| Miss | 0 | 0 ✓ | 0 | 0 ✓ |
+| Blunder | 0 | 0 ✓ | 1 | 1 ✓ |
+| Forced | 0 | - | 0 | - |
+| Engine first choice (vs Brilliant+Great+Best) | 10 | 13 | 9 | 8 |
+| Game Rating | 1500 | 1450 | 1250 | 1250 |
+| Moves (sum of counts / moves) | 26 / 26 |  | 25 / 25 |  |
+
+<details><summary>Every move</summary>
+
+| Ply | Move | Label | Loss | Before | After | Engine best | chess.com |
+|---|---|---|---|---|---|---|---|
+| 0 | 1. d4 | book | 0.006 | 0.524 | 0.518 | e4 |  |
+| 1 | 1... d5 | book | 0.004 | 0.483 | 0.479 | Nf6 |  |
+| 2 | 2. Bf4 | book | 0.009 | 0.521 | 0.512 | Nf3 |  |
+| 3 | 2... Nc6 | excellent | 0.016 | 0.488 | 0.473 | c5 |  |
+| 4 | 3. Nf3 | excellent | 0.009 | 0.528 | 0.518 | e3 |  |
+| 5 | 3... Nf6 | excellent | 0.008 | 0.482 | 0.474 | Bf5 |  |
+| 6 | 4. Nc3 | excellent | 0.011 | 0.526 | 0.516 | e3 |  |
+| 7 | 4... Bg4 | excellent | 0.011 | 0.484 | 0.474 | Bf5 |  |
+| 8 | 5. e3 | excellent | 0.013 | 0.526 | 0.514 | Ne5 |  |
+| 9 | 5... e6 | best | 0.000 | 0.486 | 0.491 | e6 |  |
+| 10 | 6. Be2 | excellent | 0.009 | 0.509 | 0.500 | Bb5 |  |
+| 11 | 6... Bb4 | excellent | 0.006 | 0.500 | 0.494 | Bd6 |  |
+| 12 | 7. O-O | excellent | 0.000 | 0.506 | 0.507 | Nd2 |  |
+| 13 | 7... O-O | best | 0.001 | 0.493 | 0.492 | O-O |  |
+| 14 | 8. Nb5 | excellent | 0.014 | 0.508 | 0.494 | Nb1 |  |
+| 15 | 8... Rc8 | good | 0.050 | 0.506 | 0.456 | a6 |  |
+| 16 | 9. c3 | good | 0.031 | 0.544 | 0.513 | Ne5 |  |
+| 17 | 9... Bd6 | good | 0.024 | 0.488 | 0.464 | Be7 |  |
+| 18 | 10. c4 | mistake | 0.122 | 0.536 | 0.414 | Nxd6 |  |
+| 19 | 10... Bxf4 | best | 0.000 | 0.586 | 0.597 | Bxf4 |  |
+| 20 | 11. exf4 | best | 0.001 | 0.402 | 0.401 | exf4 |  |
+| 21 | 11... Ne4 | mistake | 0.121 | 0.599 | 0.478 | dxc4 |  |
+| 22 | 12. h3 | good | 0.032 | 0.522 | 0.490 | Ne5 |  |
+| 23 | 12... Bxf3 | best | 0.000 | 0.510 | 0.514 | Bxf3 |  |
+| 24 | 13. Bxf3 | best | 0.000 | 0.486 | 0.490 | Bxf3 |  |
+| 25 | 13... dxc4 | blunder | 0.307 | 0.510 | 0.203 | Qf6 |  |
+| 26 | 14. Bxe4 | great | 0.000 | 0.797 | 0.799 | Bxe4 |  |
+| 27 | 14... a6 | excellent | 0.002 | 0.201 | 0.199 | Nb4 |  |
+| 28 | 15. Nc3 | excellent | 0.012 | 0.801 | 0.790 | Bxc6 |  |
+| 29 | 15... Nxd4 | best | 0.000 | 0.211 | 0.210 | Nxd4 |  |
+| 30 | 16. Bxb7 | best | 0.000 | 0.790 | 0.802 | Bxb7 |  |
+| 31 | 16... Rb8 | best | 0.000 | 0.199 | 0.210 | Rb8 |  |
+| 32 | 17. Bxa6 | best | 0.000 | 0.791 | 0.790 | Bxa6 |  |
+| 33 | 17... Rxb2 | best | 0.005 | 0.210 | 0.205 | Rxb2 |  |
+| 34 | 18. Bxc4 | best | 0.000 | 0.796 | 0.805 | Bxc4 |  |
+| 35 | 18... Qa8 | inaccuracy | 0.072 | 0.195 | 0.123 | c5 |  |
+| 36 | 19. Qxd4 | best | 0.000 | 0.877 | 0.884 | Qxd4 |  |
+| 37 | 19... Rd8 | excellent | 0.000 | 0.116 | 0.118 | h6 |  |
+| 38 | 20. Nd5 | good | 0.033 | 0.883 | 0.850 | Qe3 |  |
+| 39 | 20... exd5 | best | 0.003 | 0.151 | 0.148 | exd5 |  |
+| 40 | 21. Qxb2 | best | 0.012 | 0.852 | 0.840 | Qxb2 |  |
+| 41 | 21... dxc4 | best | 0.000 | 0.160 | 0.166 | dxc4 |  |
+| 42 | 22. Rad1 | excellent | 0.004 | 0.835 | 0.831 | a4 |  |
+| 43 | 22... Re8 | excellent | 0.009 | 0.170 | 0.161 | Rd6 |  |
+| 44 | 23. Rd7 | excellent | 0.002 | 0.840 | 0.838 | Qc2 |  |
+| 45 | 23... c5 | excellent | 0.009 | 0.163 | 0.153 | Qc6 |  |
+| 46 | 24. Qb5 | best | 0.000 | 0.847 | 0.847 | Qb5 |  |
+| 47 | 24... c3 | excellent | 0.019 | 0.153 | 0.134 | Qxa2 |  |
+| 48 | 25. Ra7 | brilliant | 0.007 | 0.866 | 0.859 | Qc4 |  |
+| 49 | 25... Qxa7 | mistake | 0.117 | 0.142 | 0.025 | Qe4 |  |
+| 50 | 26. Qxe8# | best | 0.000 | 0.975 | 1.000 | Qxe8# |  |
+
+</details>
+
+**Summary (App pipeline: pass 1 at 100,000, pass 2 at 1,500,000 nodes):** mean absolute accuracy difference 1.83 over 2 sides; label counts matching chess.com 8 of 12 known cells (67%). No per-move labels yet, so no confusion table.
