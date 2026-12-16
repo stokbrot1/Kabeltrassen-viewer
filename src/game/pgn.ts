@@ -73,8 +73,8 @@ export function parsePgn(raw: string): ParsePgnResult {
 
   const game: ParsedGame = {
     headers,
-    white: { username: headers['White'] ?? 'White', ...(Number(headers['WhiteElo']) > 0 ? { rating: Number(headers['WhiteElo']) } : {}) },
-    black: { username: headers['Black'] ?? 'Black', ...(Number(headers['BlackElo']) > 0 ? { rating: Number(headers['BlackElo']) } : {}) },
+    white: { username: playerName(headers['White'], 'White'), ...(Number(headers['WhiteElo']) > 0 ? { rating: Number(headers['WhiteElo']) } : {}) },
+    black: { username: playerName(headers['Black'], 'Black'), ...(Number(headers['BlackElo']) > 0 ? { rating: Number(headers['BlackElo']) } : {}) },
     result: toResult(headers['Result']),
     startFen,
     moves,
@@ -86,4 +86,10 @@ export function parsePgn(raw: string): ParsePgnResult {
   else if (board.isThreefoldRepetition()) game.finalState = 'threefold';
   else if (board.isDrawByFiftyMoves()) game.finalState = 'fifty-move';
   return { ok: true, game };
+}
+
+/** PGN uses "?" for an unknown name. */
+function playerName(raw: string | undefined, fallback: string): string {
+  const t = raw?.trim();
+  return t && t !== '?' ? t : fallback;
 }

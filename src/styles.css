@@ -404,7 +404,7 @@ footer { margin-top: 20px; text-align: center; }
 .rv-move-row { display: grid; grid-template-columns: 34px 1fr 1fr; align-items: center; gap: 2px; }
 .rv-move-row:nth-child(even) { background: color-mix(in srgb, var(--text) 4%, transparent); border-radius: 6px; }
 .rv-move-no { color: var(--muted); font-size: 13px; text-align: right; padding-right: 6px; font-variant-numeric: tabular-nums; }
-.rv-move { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; touch-action: manipulation; }
+.rv-move { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; touch-action: manipulation; }
 .rv-move:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 .rv-move.is-active { background: var(--accent); color: var(--accent-ink); }
 .rv-move-icon { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
@@ -432,6 +432,17 @@ footer { margin-top: 20px; text-align: center; }
   .rv-moves { flex: 1; min-height: 120px; max-height: none; }
   .rv-evalbar-text { font-size: 11px; }
   .rv-nav { padding-bottom: 0; }
+}
+
+/* Landscape phones and short windows: board left, panel right. */
+@media (orientation: landscape) and (max-height: 620px) and (max-width: 899px) {
+  .rv {
+    --bs: calc(100dvh - 46px - 64px - 12px);
+    max-width: none; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 16px;
+  }
+  .rv-header { grid-column: 1 / -1; }
+  .rv-stage { grid-row: 2; align-self: start; }
+  .rv-side { grid-row: 2; min-width: 0; }
 }
 
 /* ---- First open, accounts, games, sharing ---- */
