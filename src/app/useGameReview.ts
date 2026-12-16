@@ -9,11 +9,11 @@
  */
 import { useEffect, useState } from 'react';
 import { analyseGame } from '../engine/analyseGame';
-import { createBrowserEngine } from '../engine/browserEngine';
-import { browserPoolSize, EnginePool, isAbortError } from '../engine/pool';
+import { isAbortError } from '../engine/pool';
 import { buildReport } from '../scoring/buildReport';
 import { selectPass2 } from '../scoring/pass2';
 import type { GameReport, ParsedGame } from '../shared/types';
+import { getPool } from './engineService';
 
 export type ReviewStatus = 'idle' | 'analysing' | 'done' | 'error';
 
@@ -25,11 +25,6 @@ export interface GameReviewState {
 
 const IDLE: GameReviewState = { report: null, progress: 0, status: 'idle' };
 
-let pool: EnginePool | null = null;
-function getPool(): EnginePool {
-  pool ??= new EnginePool(() => createBrowserEngine(), browserPoolSize());
-  return pool;
-}
 
 /** Stable id for a game without a chess.com URL: hash of its moves and players. */
 export function localGameId(game: ParsedGame): string {
