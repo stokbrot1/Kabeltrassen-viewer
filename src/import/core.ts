@@ -229,17 +229,23 @@ export class LibraryCore {
   /* Fetching                                                          */
   /* ---------------------------------------------------------------- */
 
-  /** One API call with 429 handling: back off 5 s, then 15 s; quiet calls never retry. */
-  private async call<T>(fn: () => Promise<ApiResult<T>>, quiet = false): Promise<ApiResult<T>> {
+  /**
+   * One API call with 429 handling: back off 5 s, then 15 s; quiet calls never retry.
+   * Interactive calls (someone is waiting on a form) wait at most 5 s and retry once, so the
+   * "busy" sentence appears within seconds.
+   */
+  private async call<T>(fn: () => Promise<ApiResult<T>>, quiet = false, interactive = false): Promise<ApiResult<T>> {
+    const backoff = interactive ? BACKOFF.slice(0, 1) : BACKOFF;
     for (let attempt = 0; ; attempt++) {
       const wait = this.cooldownUntil - this.now();
       if (wait > 0) {
         if (quiet) return { ok: false, error: 'rate-limited', ms: 0 };
+        if (interactive && wait > BACKOFF[0]!) return { ok: false, error: 'rate-limited', ms: 0 };
         await this.sleep(wait);
       }
       const r = await fn();
       if (r.ok || r.error !== 'rate-limited') return r;
-      const delay = quiet ? QUIET_COOLDOWN : BACKOFF[attempt];
+      const delay = quiet ? QUIET_COOLDOWN : backoff[attempt];
       this.cooldownUntil = this.now() + (delay ?? QUIET_COOLDOWN);
       if (quiet || delay === undefined) return r;
     }
@@ -470,10 +476,10 @@ export class LibraryCore {
     if (!id) return { ok: false, error: 'invalid' };
     if (this.accounts.some((a) => a.id === id)) return { ok: false, error: 'duplicate' };
     const result = await this.serial(async (): Promise<AddAccountResult> => {
-      const p = await this.call(() => this.api.profile(id));
+      const p = await this.call(() => this.api.profile(id), false, true);
       if (!p.ok) return { ok: false, error: p.error };
       if (!p.data || typeof p.data !== 'object') return { ok: false, error: 'bad-data' };
-      const s = await this.call(() => this.api.stats(id));
+      const s = await this.call(() => this.api.stats(id), false, true);
       const st = s.ok ? s.data : undefined;
       const rating = st?.chess_rapid?.last?.rating ?? st?.chess_blitz?.last?.rating ?? st?.chess_bullet?.last?.rating ?? st?.chess_daily?.last?.rating;
       if (this.accounts.some((a) => a.id === id)) return { ok: false, error: 'duplicate' };

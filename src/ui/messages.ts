@@ -29,7 +29,7 @@ export function addAccountSentence(error: AddError, username: string): string {
 export function syncSentence(error: ApiErrorKind | undefined, username: string): string {
   switch (error) {
     case 'not-found':
-      return `No chess.com user “${username}”.`;
+      return `No player “${username}” on chess.com.`;
     case 'rate-limited':
       return `chess.com is busy (${username}).`;
     case 'offline':
