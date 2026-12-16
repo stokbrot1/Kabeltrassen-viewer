@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { boardSide, useLibrary, type Library } from './app/library';
 import { localGameId, useGameReview } from './app/useGameReview';
 import { parsePgn } from './game/pgn';
-import type { Account, AccountSelection, Color, GameRecord, Label, ParsedGame } from './shared/types';
+import type { AccountSelection, Color, GameRecord, Label, ParsedGame } from './shared/types';
 import { CheckPage } from './stage1/CheckPage';
 import { AccountButton, AccountSheet } from './ui/AccountSheet';
 import type { HeaderNav, MainTab } from './ui/AppHeader';
@@ -95,7 +95,6 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
   const { accounts, selection, incoming, clearIncoming } = library;
   /** A game the user chose (tapped, pasted, shared, or the one they started interacting with). */
   const [chosen, setChosen] = useState<GameRecord | null>(() => (accounts.length === 0 ? lastPastedRecord() : null));
-  const [welcome, setWelcome] = useState<Account | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const pasteFlow = usePasteFlow(library.openText);
   const { close: closePaste, showProblem } = pasteFlow;
@@ -216,17 +215,12 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
 
   // First open (also when a shared link needs the username first).
   const needAccount = incoming?.kind === 'need-account';
-  if (welcome || (accounts.length === 0 && (needAccount || (!record && route !== 'sharing')))) {
+  if ((accounts.length === 0 && (needAccount || (!record && route !== 'sharing')))) {
     return (
       <>
         <FirstOpen
           addAccount={library.addAccount}
-          onAdded={(a) => {
-            setChosen(null);
-            setWelcome(a);
-          }}
-          confirmed={welcome}
-          onContinue={() => setWelcome(null)}
+          onAdded={() => setChosen(null)}
           onPaste={paste}
           note={needAccount ? 'To open the game you shared, add your chess.com username first.' : undefined}
         />

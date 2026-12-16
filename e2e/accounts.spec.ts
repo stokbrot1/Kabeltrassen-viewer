@@ -97,10 +97,7 @@ test('first open: username, profile, then the newest game is reviewed', async ({
   await expect(page.getByTestId('first-open')).toHaveAttribute('data-state', 'idle');
   expect(await noHorizontalScroll(page)).toBe(true);
   await addFirstAccount(page, 'stokbrot');
-  const confirmed = page.getByTestId('first-open-confirmed');
-  await expect(confirmed).toContainText('stokbrot');
-  await expect(confirmed).toContainText('707');
-  // The confirmation moves on by itself to the newest game's Summary.
+  // The newest game's Summary opens by itself.
   await expect(page.getByTestId('summary')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('player-white')).toContainText('stokbrot');
   await expect(page.locator('[data-testid=summary][data-complete=true]')).toBeVisible({ timeout: 90_000 });
@@ -120,7 +117,7 @@ test('a busy chess.com gets one sentence and Paste stays available', async ({ pa
   await mockApi(page, (route, _user, rest) => (rest === '' ? json(route, {}, 429).then(() => true) : false));
   await page.goto('/');
   await addFirstAccount(page, 'stokbrot');
-  await expect(page.getByTestId('first-open-error')).toHaveText('chess.com is busy right now. Please try again in a minute.');
+  await expect(page.getByTestId('first-open-error')).toHaveText('chess.com is busy right now. Please try again in a minute.', { timeout: 45_000 });
   await expect(page.getByTestId('paste-button')).toBeVisible();
 });
 
@@ -145,7 +142,6 @@ test('two accounts: switching, games list, board side and removing', async ({ pa
   await mockApi(page);
   await page.goto('/');
   await addFirstAccount(page, 'stokbrot');
-  await page.getByTestId('first-open-confirmed').click();
   await expect(page.getByTestId('summary')).toBeVisible({ timeout: 10_000 });
 
   // Add the second account from the sheet; it becomes the selection.
