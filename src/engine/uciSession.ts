@@ -10,6 +10,8 @@ export interface UciTransport {
   /** Registers the single line handler. */
   onLine(fn: (line: string) => void): void;
   close(): void;
+  /** Optional: registers a handler for fatal transport errors (e.g. the worker failed to load). */
+  onError?(fn: (e: Error) => void): void;
 }
 
 function abortError(): Error {
@@ -19,7 +21,8 @@ function abortError(): Error {
 }
 
 export class UciSession implements AnalysisEngine {
-  private waiters: Array<{ prefix: string; resolve: (l: string) => void }> = [];
+  private waiters: Array<{ prefix: string; resolve: (l: string) => void; reject: (e: Error) => void }> = [];
+  private failure: Error | null = null;
   private infoSink: ((i: InfoLine) => void) | null = null;
   private ready: Promise<void>;
   private chain: Promise<unknown> = Promise.resolve();
@@ -37,6 +40,7 @@ export class UciSession implements AnalysisEngine {
         if (idx >= 0) this.waiters.splice(idx, 1)[0]!.resolve(line);
       }
     });
+    transport.onError?.((e) => this.fail(e));
     this.ready = (async () => {
       const ok = this.waitFor('uciok');
       this.transport.send('uci');
@@ -44,6 +48,8 @@ export class UciSession implements AnalysisEngine {
       for (const [k, v] of Object.entries(options)) this.transport.send(`setoption name ${k} value ${v}`);
       await this.isReady();
     })();
+    // Avoid an unhandled rejection when the engine fails before anyone searches.
+    this.ready.catch(() => undefined);
   }
 
   init(): Promise<void> {
@@ -51,7 +57,14 @@ export class UciSession implements AnalysisEngine {
   }
 
   private waitFor(prefix: string): Promise<string> {
-    return new Promise((resolve) => this.waiters.push({ prefix, resolve }));
+    if (this.failure) return Promise.reject(this.failure);
+    return new Promise((resolve, reject) => this.waiters.push({ prefix, resolve, reject }));
+  }
+
+  /** Rejects everything that waits on the engine; later calls reject at once. */
+  private fail(e: Error): void {
+    if (!this.failure) this.failure = e;
+    for (const w of this.waiters.splice(0)) w.reject(e);
   }
 
   private async isReady(): Promise<void> {
@@ -80,6 +93,8 @@ export class UciSession implements AnalysisEngine {
     try {
       this.transport.send(`setoption name MultiPV value ${req.multipv}`);
       await this.isReady();
+      // Checked synchronously right before `go`: an abort after this point sends `stop` after `go`.
+      if (signal?.aborted) throw abortError();
       const done = this.waitFor('bestmove');
       this.transport.send(`position fen ${req.fen}`);
       this.transport.send(`go nodes ${req.nodes}`);
@@ -103,6 +118,7 @@ export class UciSession implements AnalysisEngine {
 
   dispose(): void {
     this.disposed = true;
+    this.fail(abortError());
     this.transport.close();
   }
 }
