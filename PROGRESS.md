@@ -2,7 +2,7 @@
 
 Read this first in every session. Then `CLAUDE.md`, then the relevant part of `SPEC.md`.
 
-## Stage 1: foundation and API check (built, waiting for phone results)
+## Stage 1: foundation and API check (done)
 
 ### Finished
 - Vite 8 + React 19 + TypeScript (strict) + Vitest + Playwright + PWA (manifest, icons, service
@@ -25,11 +25,11 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - API from headless Chromium in the cloud: blocked by chess.com's bot challenge (see DECISIONS.md).
 
 ### Open (needs the user's phone)
-- [ ] CORS result from the deployed page on the phone → decides if the proxy Worker is needed.
+- [x] CORS from the deployed page on the S22+: profile 61 ms, ratings 41 ms, games 47 ms. No proxy needed.
 - [ ] Publish delay (minutes) from the phone → decides if sharing is presented as the main route
       (if usually over 2 minutes).
-- [ ] Engine speed on the phone (one position, 10 positions, estimate).
-- [ ] Cloudflare Pages: confirm the build deploys; record the live URL in README.
+- [x] Engine on the S22+: 10 positions 7.3 s, median depth 14, 4 workers, 40-move fast pass ≈ 14.8 s.
+- [x] Cloudflare deploys `main`: https://kibitz.stokbrot.workers.dev (in README).
 
 ### Known problems
 - `summary.jpg` is not in the repository (needed as reference in stage 2).
@@ -92,11 +92,25 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - Tests: 228 unit, Playwright phone-375/pixel7/desktop passing at commit 1041472.
 
 ### Open
-- [ ] Phone check: does `#check` pass the API check from the phone (CORS)? Needs the user.
-- [ ] Share target only works after "Add to Home screen" on Android; user test.
+- [x] Phone check: `#check` passes from the S22+ (see Stage 1).
+- [x] Share target: sharing a PGN to the installed app works on the user's S22+.
 - [ ] Waiting screen has no screenshot; background re-check of sync failures only after retry.
-- [ ] Redesign (chess.com-like colours, much less text) in progress; see DECISIONS.md.
+- [x] Redesign (chess.com-like colours, much less text); see DECISIONS.md.
+
+## Stage 5: polish and independent review (in progress)
+
+### Finished
+- Reviewer pass 1 findings fixed: landscape review, 44 px move rows, dashes for sides without
+  moves, "?" names, touch hover, one Tab stop in the move list, dangling move number in PGN,
+  Games list accuracy (report was saved under the PGN hash instead of the game id).
+- Calibration on 50 API games (julian_nds, stokbrot, magnuscarlsen; 35 train / 15 test):
+  test mean abs diff 7.19 → 6.47; `kLow` 0.0035, `weightMax` 6; SCORING_VERSION 2. Numbers in README.
+- README: live URL, Android install steps, S22+ measurements.
+- Tests: 229 unit, Playwright 102/102 (phone-375, pixel7, desktop).
+
+### Open
+- [ ] Reviewer pass 2, then fix what it finds.
+- [ ] Desktop sharing (Stage 6, extension) and iOS: not tested, no device.
 
 ## Next step
-Finish the redesign, then Stage 5 (polish, independent review, calibration; ask the user for
-the two chess.com usernames).
+Finish Stage 5 (reviewer pass 2), open a PR, report to the user. Stage 6 waits for the user.
