@@ -1,45 +1,76 @@
-import { normaliseUsername } from './api/chesscom';
-import { ApiCheck } from './stage1/ApiCheck';
-import { DelayTest } from './stage1/DelayTest';
-import { EngineBench } from './stage1/EngineBench';
-import { useStoredState } from './stage1/useStoredState';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useGameReview } from './app/useGameReview';
+import { parsePgn } from './game/pgn';
+import type { Color, Label, ParsedGame } from './shared/types';
+import { CheckPage } from './stage1/CheckPage';
+import { HomeScreen } from './ui/HomeScreen';
+import { LABEL_NAMES, SIDE_NAMES } from './ui/labels';
+import { loadLastPgn, saveLastPgn } from './ui/lastGame';
+import { usePasteFlow } from './ui/PasteFlow';
+import { SummaryScreen } from './ui/SummaryScreen';
+import { Toast } from './ui/Toast';
+
+function useHashRoute(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const on = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return hash.replace(/^#/, '');
+}
+
+function initialGame(): ParsedGame | null {
+  const pgn = loadLastPgn();
+  if (!pgn) return null;
+  const r = parsePgn(pgn);
+  return r.ok ? r.game : null;
+}
 
 export function App() {
-  const [raw, setRaw] = useStoredState('stage1.username', '');
-  const username = normaliseUsername(raw);
+  const route = useHashRoute();
+  if (route === 'check') return <CheckPage />;
+  return <ReviewApp />;
+}
+
+function ReviewApp() {
+  const [game, setGame] = useState<ParsedGame | null>(initialGame);
+  const [toast, setToast] = useState<string | null>(null);
+  const review = useGameReview(game);
+
+  const onGame = useCallback((g: ParsedGame, pgn: string) => {
+    saveLastPgn(pgn);
+    setGame(g);
+    window.scrollTo(0, 0);
+  }, []);
+  const { paste, element: pasteSheet } = usePasteFlow(onGame);
+  const clearToast = useCallback(() => setToast(null), []);
+
+  const onOpenLabel = useCallback((label: Label, color: Color) => {
+    setToast(`Soon this opens the review at ${SIDE_NAMES[color]}’s first ${LABEL_NAMES[label]} move.`);
+  }, []);
+  const onStartReview = useCallback(() => setToast('The move-by-move review arrives in the next update.'), []);
+
+  const problem = useMemo(() => (review.status === 'error' ? 'The analysis stopped unexpectedly. Paste the game again to retry.' : undefined), [review.status]);
+
   return (
-    <div className="app">
-      <header className="top">
-        <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={36} height={36} />
-        <div>
-          <h1>Kibitz</h1>
-          <p className="muted small">Stage 1 · connection and engine check</p>
-        </div>
-      </header>
-      <main>
-        <section className="card">
-          <label htmlFor="user" className="label">Your chess.com username</label>
-          <input
-            id="user"
-            className="input"
-            value={raw}
-            onChange={(e) => setRaw(e.target.value)}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            autoComplete="username"
-            placeholder="e.g. stokbrot"
-            data-testid="username"
-          />
-          {raw.trim() !== '' && !username && <p className="small warn-text">That is not a valid chess.com username.</p>}
-        </section>
-        <ApiCheck username={username} />
-        <DelayTest username={username} />
-        <EngineBench />
-      </main>
-      <footer className="small muted">
-        Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPL-3.0, <a href={`${import.meta.env.BASE_URL}engine/Copying.txt`}>licence</a>) · build {__BUILD_TIME__}
-      </footer>
-    </div>
+    <>
+      {game ? (
+        <SummaryScreen
+          game={game}
+          report={review.report}
+          progress={review.progress}
+          analysing={review.status === 'analysing'}
+          problem={problem}
+          onStartReview={onStartReview}
+          onOpenLabel={onOpenLabel}
+          onPaste={() => void paste()}
+        />
+      ) : (
+        <HomeScreen onPaste={() => void paste()} />
+      )}
+      {pasteSheet}
+      <Toast message={toast} onDone={clearToast} />
+    </>
   );
 }
