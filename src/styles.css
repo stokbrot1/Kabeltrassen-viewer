@@ -666,9 +666,11 @@ footer { margin-top: 20px; text-align: center; }
 
 /* First open */
 .first-main {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; padding: calc(env(safe-area-inset-top) + 20px) 4px 12px;
+  /* Top-aligned (not centred) so an error line appearing below the button moves nothing above it. */
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  text-align: center; padding: calc(env(safe-area-inset-top) + clamp(16px, 7vh, 88px)) 4px 12px;
 }
+.first-main > .first-confirm { margin-block: auto; }
 .first-mark { position: relative; width: 220px; height: 128px; display: grid; place-items: center; }
 .first-mark .app-mark { position: relative; border-radius: 20px; box-shadow: 0 0 0 1px var(--line), var(--shadow); transition: transform 300ms ease; }
 .first-mark.is-busy .app-mark { animation: kz-float 1.6s ease-in-out infinite; }
@@ -758,7 +760,7 @@ footer { margin-top: 20px; text-align: center; }
 .acct-add-form .uf { max-width: none; }
 
 /* Games */
-.games-main { flex: 1; padding: 8px 0 12px; }
+.games-main { flex: 1; display: block; padding: 8px 0 12px; }
 .games-list { list-style: none; margin: 0 -8px; padding: 0; }
 .game-row {
   width: 100%; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 10px 8px;
