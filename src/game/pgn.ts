@@ -38,6 +38,10 @@ export function parsePgn(raw: string): ParsePgnResult {
   if (!text) return { ok: false, reason: 'empty' };
   if (!looksLikePgn(text)) return { ok: false, reason: 'not-pgn' };
 
+  // Checked before parsing too: Chess960 castling ("O-O" into an odd rook) would otherwise read as an illegal move.
+  const earlyVariant = /\[Variant\s+"([^"]*)"\]/i.exec(text)?.[1];
+  if (earlyVariant && !/^(standard|chess)$/i.test(earlyVariant)) return { ok: false, reason: 'variant', detail: earlyVariant };
+
   const chess = new Chess();
   try {
     chess.loadPgn(dropDanglingMoveNumber(text));
@@ -90,6 +94,10 @@ export function parsePgn(raw: string): ParsePgnResult {
   else if (board.isInsufficientMaterial()) game.finalState = 'insufficient';
   else if (board.isThreefoldRepetition()) game.finalState = 'threefold';
   else if (board.isDrawByFiftyMoves()) game.finalState = 'fifty-move';
+  // A finished position with no result token (copied without "1-0") still has a result.
+  if (game.result === '*' && game.finalState) {
+    game.result = game.finalState === 'checkmate' ? (board.turn() === 'w' ? '0-1' : '1-0') : '1/2-1/2';
+  }
   return { ok: true, game };
 }
 
