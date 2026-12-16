@@ -63,7 +63,8 @@ export function AccountSheet({ accounts, selection, statuses, addAccount, remove
 
         {accounts.length > 0 && (
           <ul className="acct-list" role="list">
-            <li>
+            <li className="acct-item">
+              <div className="acct-row-wrap">
               <button type="button" className={`acct-row${isSel({ kind: 'all' }) ? ' is-selected' : ''}`} onClick={() => onSelect({ kind: 'all' })} aria-pressed={isSel({ kind: 'all' })} data-testid="account-all">
                 <StackedPictures accounts={accounts} size={44} />
                 <span className="acct-text">
@@ -71,6 +72,7 @@ export function AccountSheet({ accounts, selection, statuses, addAccount, remove
                 </span>
                 <span className="acct-check">{isSel({ kind: 'all' }) && <CheckIcon size={22} />}</span>
               </button>
+              </div>
             </li>
             {accounts.map((a) => {
               const st = statusOf(a.id);
