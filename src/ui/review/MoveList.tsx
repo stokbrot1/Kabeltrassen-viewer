@@ -45,8 +45,11 @@ export const MoveList = memo(function MoveList({ sans, labels, ply, onJump }: Mo
     if (!el) return;
     // One Tab stop for the whole list: keep keyboard focus on the current move.
     if (list.contains(document.activeElement) && document.activeElement !== el) el.focus({ preventScroll: true });
-    const top = el.offsetTop;
-    const bottom = top + el.offsetHeight;
+    // Measured on screen: offsetTop is relative to the nearest positioned ancestor, which may not be the list.
+    const lr = list.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const top = er.top - lr.top + list.scrollTop;
+    const bottom = top + er.height;
     const pad = 8;
     if (top < list.scrollTop + pad) list.scrollTop = Math.max(0, top - pad);
     else if (bottom > list.scrollTop + list.clientHeight - pad) list.scrollTop = bottom - list.clientHeight + pad;

@@ -443,6 +443,9 @@ footer { margin-top: 20px; text-align: center; }
   .rv-header { grid-column: 1 / -1; }
   .rv-stage { grid-row: 2; align-self: start; }
   .rv-side { grid-row: 2; min-width: 0; }
+  /* The move list takes the rest of the height, so the current move stays in view. */
+  .rv-panel { overflow: hidden; padding-bottom: 6px; }
+  .rv-moves { flex: 1 1 0; min-height: 72px; max-height: none; }
 }
 
 /* ---- First open, accounts, games, sharing ---- */
@@ -525,7 +528,7 @@ button.game-row:focus-visible { outline: 2px solid var(--text); outline-offset: 
 .game-side + span::before { display: none; }
 .game-side { width: 10px; height: 10px; border-radius: 2px; flex: none; }
 .game-side-white { background: var(--box-white-bg); box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 60%, transparent); }
-.game-side-black { background: var(--box-black-bg); box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 60%, transparent); }
+.game-side-black { background: #141312; box-shadow: 0 0 0 1px var(--muted); }
 .game-me { display: inline-flex; align-items: center; gap: 5px; color: var(--text); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .game-me .acct-pic { font-size: 9px !important; border-radius: 3px; }
 .game-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 52px; }
