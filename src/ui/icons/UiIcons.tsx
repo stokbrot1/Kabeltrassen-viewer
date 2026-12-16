@@ -63,3 +63,105 @@ export function AppMark({ size = 32 }: { size?: number }) {
     </svg>
   );
 }
+
+export function CheckIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M5 12.5l4.5 4.5L19 7.5" {...BASE} strokeWidth={2.6} />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 5.5v13M5.5 12h13" {...BASE} strokeWidth={2.4} />
+    </svg>
+  );
+}
+
+export function PersonIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g {...BASE}>
+        <circle cx="12" cy="8.5" r="3.8" />
+        <path d="M4.5 20c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function ShareIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g {...BASE}>
+        <circle cx="6.5" cy="12" r="2.6" />
+        <circle cx="17.5" cy="6" r="2.6" />
+        <circle cx="17.5" cy="18" r="2.6" />
+        <path d="M8.8 10.8l6.4-3.5M8.8 13.2l6.4 3.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function RefreshIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g {...BASE}>
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+        <path d="M19.5 4.5v4h-4" />
+      </g>
+    </svg>
+  );
+}
+
+export function OfflineIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g {...BASE}>
+        <path d="M2.5 9a14 14 0 0 1 6-3.3M21.5 9a14 14 0 0 0-8.7-3.5M5.5 12.5a9.5 9.5 0 0 1 4-2.3M18.5 12.5a9.5 9.5 0 0 0-2.1-1.6M9 16a4.5 4.5 0 0 1 4.2-1" />
+        <circle cx="12" cy="19" r="0.6" fill="currentColor" />
+        <path d="M4 3.5l16 17" />
+      </g>
+    </svg>
+  );
+}
+
+export function TrashIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g {...BASE}>
+        <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7" />
+        <path d="M10.2 11v6M13.8 11v6" />
+      </g>
+    </svg>
+  );
+}
+
+export function MoreIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g fill="currentColor">
+        <circle cx="12" cy="5.5" r="1.9" />
+        <circle cx="12" cy="12" r="1.9" />
+        <circle cx="12" cy="18.5" r="1.9" />
+      </g>
+    </svg>
+  );
+}
+
+export function ArrowLeftIcon({ size = 22 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M14.5 5.5L8 12l6.5 6.5" {...BASE} strokeWidth={2.5} />
+    </svg>
+  );
+}
+
+export function ArrowRightIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M9.5 5.5L16 12l-6.5 6.5" {...BASE} strokeWidth={2.4} />
+    </svg>
+  );
+}
