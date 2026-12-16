@@ -117,14 +117,9 @@ interface Facts {
   bestGain?: number;
 }
 
-/**
- * A line is measured once it goes quiet. A line that starts with a quiet move (a threat such
- * as a fork) is not measured before its side's second move, so the threat is cashed in first.
- */
-const quietFrom = (steps: Step[]) => (steps[0]?.captured ? 1 : 2);
 
 function settledFen(steps: Step[]): string | undefined {
-  const k = quietIndex(steps, quietFrom(steps));
+  const k = quietIndex(steps);
   return k >= 0 ? steps[k]!.fen : undefined;
 }
 
@@ -188,7 +183,7 @@ function keyCapture(from: string, steps: Step[], mover: Color): Step | undefined
   if (!lost) return undefined;
   const type = (['q', 'r', 'b', 'n', 'p'] as const).find((t) => lost[t] > 0);
   if (!type) return undefined;
-  const k = quietIndex(steps, quietFrom(steps));
+  const k = quietIndex(steps);
   const letter = mover === 'white' ? 'w' : 'b';
   return steps.slice(0, k + 1).find((s) => s.color !== letter && s.captured === type);
 }

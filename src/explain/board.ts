@@ -126,6 +126,8 @@ export function describeTrade(give: Counts, get: Counts): string | undefined {
 /* Lines                                                               */
 /* ------------------------------------------------------------------ */
 
+const HARD_MAX = 16;
+
 export interface Step {
   san: string;
   uci: string;
@@ -142,7 +144,11 @@ function toMoveInput(uci: string) {
   return { from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci.length > 4 ? { promotion: uci[4] } : {}) };
 }
 
-/** Plays UCI moves from `fen`, stopping at the first illegal one or after `max` moves. */
+/**
+ * Plays UCI moves from `fen`, stopping at the first illegal one or after `max` moves. A line
+ * that would stop in the middle of an exchange is played on until the captures end (at most
+ * {@link HARD_MAX} moves), so its material is never counted half way.
+ */
 export function playLine(fen: string, ucis: readonly string[], max = 12): Step[] {
   const out: Step[] = [];
   let chess: Chess;
@@ -151,7 +157,8 @@ export function playLine(fen: string, ucis: readonly string[], max = 12): Step[]
   } catch {
     return out;
   }
-  for (const uci of ucis.slice(0, max)) {
+  for (const uci of ucis.slice(0, HARD_MAX)) {
+    if (out.length >= max && !out[out.length - 1]!.captured) break;
     let mv: Move;
     try {
       mv = chess.move(toMoveInput(uci));
@@ -173,15 +180,31 @@ export function playLine(fen: string, ucis: readonly string[], max = 12): Step[]
 }
 
 /**
- * Index of the step where the line has gone quiet: the first move at or after `minIndex`
- * that is not a capture. The last step when the line never goes quiet. -1 for an empty line.
+ * Index of the step where a line is measured: the last quiet move (not a capture) among the
+ * first four moves, so the opponent's reply and a follow-up threat are both played out; then
+ * on through any captures that follow, so an exchange is never cut in half. -1 for an empty line.
  */
-export function quietIndex(steps: readonly Step[], minIndex: number): number {
-  if (steps.length === 0) return -1;
-  for (let k = Math.min(minIndex, steps.length - 1); k < steps.length; k++) {
-    if (!steps[k]!.captured) return k;
+export function quietIndex(steps: readonly Step[], horizon = 3): number {
+  const n = steps.length;
+  if (n === 0) return -1;
+  let k = -1;
+  for (let i = Math.min(horizon, n - 1); i >= 1; i--) {
+    if (!steps[i]!.captured) {
+      k = i;
+      break;
+    }
   }
-  return steps.length - 1;
+  if (k < 0) {
+    k = n - 1;
+    for (let i = horizon + 1; i < n; i++) {
+      if (!steps[i]!.captured) {
+        k = i;
+        break;
+      }
+    }
+  }
+  while (k + 1 < n && steps[k + 1]!.captured) k++;
+  return k;
 }
 
 /** SAN of up to `n` moves. */
