@@ -109,8 +109,8 @@ export function SummaryScreen({ game, report, progress, analysing, problem, avat
             </p>
           )}
           <button type="button" className="kz-btn kz-btn-primary kz-btn-hero" onClick={onStartReview} data-testid="start-review">
-            <PlayIcon size={18} />
-            Start Review
+            <PlayIcon size={16} />
+            Start review
           </button>
         </div>
       </main>

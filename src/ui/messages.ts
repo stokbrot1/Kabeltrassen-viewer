@@ -9,19 +9,19 @@ type AddError = Extract<AddAccountResult, { ok: false }>['error'];
 export function addAccountSentence(error: AddError, username: string): string {
   switch (error) {
     case 'not-found':
-      return `chess.com has no player called “${username.trim()}”. Check the spelling and try again.`;
+      return `No player “${username.trim()}” on chess.com.`;
     case 'invalid':
-      return 'A chess.com username has 3 to 25 letters, numbers, dashes or underscores.';
+      return 'Use 3–25 letters, numbers, - or _.';
     case 'duplicate':
-      return 'That account is already added.';
+      return 'Already added.';
     case 'rate-limited':
-      return 'chess.com is busy right now. Please try again in a minute.';
+      return 'chess.com is busy. Try again in a minute.';
     case 'offline':
-      return 'You are offline. Connect to the internet to add your account.';
+      return 'You are offline.';
     case 'blocked':
     case 'server':
     case 'bad-data':
-      return 'chess.com can’t be reached right now. Please try again in a moment.';
+      return 'Can’t reach chess.com right now.';
   }
 }
 
@@ -29,22 +29,22 @@ export function addAccountSentence(error: AddError, username: string): string {
 export function syncSentence(error: ApiErrorKind | undefined, username: string): string {
   switch (error) {
     case 'not-found':
-      return `chess.com no longer finds “${username}”.`;
+      return `chess.com lost “${username}”.`;
     case 'rate-limited':
-      return `chess.com is busy, so ${username}’s games will load in a moment.`;
+      return `chess.com is busy (${username}).`;
     case 'offline':
-      return `You are offline, so ${username}’s newest games can’t load.`;
+      return `Offline (${username}).`;
     default:
-      return `${username}’s games couldn’t load just now.`;
+      return `${username}: games didn’t load.`;
   }
 }
 
 export const UNUSABLE_SENTENCES: Record<Extract<Incoming, { kind: 'unusable' }>['reason'], string> = {
-  image: 'That is a picture, not a game: on chess.com tap Share and send the game or its link instead.',
+  image: 'That is a picture, not a game.',
   'not-a-game': PASTE_MESSAGES['not-pgn'],
   variant: PASTE_MESSAGES.variant,
-  unfinished: 'This game isn’t finished yet. Once it is over, it can be reviewed.',
+  unfinished: 'This game isn’t finished yet.',
   illegal: PASTE_MESSAGES['illegal-move'],
   empty: PASTE_MESSAGES.empty,
-  'not-found': 'That game link doesn’t lead to a game that can be found on chess.com.',
+  'not-found': 'Couldn’t find that game.',
 };

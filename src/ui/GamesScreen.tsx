@@ -39,8 +39,7 @@ export function GamesScreen(props: GamesScreenProps) {
     body = (
       <State
         testId="games-no-account"
-        title="Add your chess.com account"
-        text="Your recent games show up here, ready to review."
+        title="No account yet"
         action={
           <button type="button" className="kz-btn kz-btn-primary" onClick={props.onAddAccount}>
             Add account
@@ -49,15 +48,15 @@ export function GamesScreen(props: GamesScreenProps) {
       />
     );
   } else if (games.length === 0 && !online) {
-    body = <State testId="games-offline" icon={<OfflineIcon size={30} />} title="You are offline" text="Your games will appear as soon as you are back online. Pasted games can still be reviewed." />;
+    body = <State testId="games-offline" icon={<OfflineIcon size={30} />} title="You are offline" />;
   } else if (loading) {
     body = <Skeleton />;
   } else if (games.length === 0 && allFailed) {
     body = (
       <State
         testId="games-error"
-        title="Your games couldn’t load"
-        text={failed.length === 1 ? syncSentence(failed[0]!.error, nameOf(accounts, failed[0]!.accountId)) : 'chess.com can’t be reached right now.'}
+        title="Games didn’t load"
+        text={failed.length === 1 ? syncSentence(failed[0]!.error, nameOf(accounts, failed[0]!.accountId)) : 'Can’t reach chess.com.'}
         action={
           <button type="button" className="kz-btn kz-btn-quiet" onClick={onRetry} data-testid="games-retry">
             <RefreshIcon size={18} />
@@ -67,7 +66,7 @@ export function GamesScreen(props: GamesScreenProps) {
       />
     );
   } else if (games.length === 0) {
-    body = <State testId="games-empty" title="No games this month yet" text="Play a game on chess.com and it shows up here, ready to review." />;
+    body = <State testId="games-empty" title="No games this month" />;
   } else {
     body = (
       <ul className="games-list" role="list" data-testid="games-list">
@@ -85,7 +84,7 @@ export function GamesScreen(props: GamesScreenProps) {
         <h1 className="visually-hidden">Recent games</h1>
         {(failed.length > 0 && !allFailed) || (!online && games.length > 0) || (allFailed && games.length > 0) ? (
           <div className="games-banner" role="status" data-testid="games-banner">
-            <span>{!online ? 'You are offline. These are the games already loaded.' : failed.map((f) => syncSentence(f.error, nameOf(accounts, f.accountId))).join(' ')}</span>
+            <span>{!online ? 'Offline. Showing saved games.' : failed.map((f) => syncSentence(f.error, nameOf(accounts, f.accountId))).join(' ')}</span>
             {online && (
               <button type="button" className="kz-btn kz-btn-quiet games-banner-btn" onClick={onRetry}>
                 Retry
@@ -168,14 +167,16 @@ function GameRow({ game, accounts, selection, reviewed, currentId, onOpen }: Gam
   );
 }
 
-function State({ title, text, icon, action, testId }: { title: string; text: string; icon?: React.ReactNode; action?: React.ReactNode; testId: string }) {
+function State({ title, text, icon, action, testId }: { title: string; text?: string; icon?: React.ReactNode; action?: React.ReactNode; testId: string }) {
   return (
     <div className="games-state" data-testid={testId}>
-      <div className="games-state-art" aria-hidden="true">
-        {icon ?? <span className="games-state-board" />}
-      </div>
+      {icon && (
+        <div className="games-state-art" aria-hidden="true">
+          {icon}
+        </div>
+      )}
       <h2>{title}</h2>
-      <p>{text}</p>
+      {text && <p>{text}</p>}
       {action}
     </div>
   );

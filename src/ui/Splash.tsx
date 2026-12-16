@@ -4,7 +4,7 @@ import { AppMark } from './icons/UiIcons';
 export function Splash() {
   return (
     <div className="splash" data-testid="splash" aria-label="Kibitz is starting" role="status">
-      <AppMark size={112} />
+      <AppMark size={96} />
     </div>
   );
 }

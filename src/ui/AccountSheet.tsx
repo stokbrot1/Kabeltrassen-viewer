@@ -55,7 +55,7 @@ export function AccountSheet({ accounts, selection, statuses, addAccount, remove
       <div className="sheet acct-sheet" role="dialog" aria-modal="true" aria-labelledby="acct-title" data-testid="account-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grip" aria-hidden="true" />
         <div className="sheet-head">
-          <h2 id="acct-title">{accounts.length === 0 ? 'Add your account' : 'Accounts'}</h2>
+          <h2 id="acct-title">{accounts.length === 0 ? 'Add account' : 'Accounts'}</h2>
           <button type="button" className="kz-icon-btn" onClick={onClose} aria-label="Close">
             <CloseIcon />
           </button>
@@ -68,7 +68,6 @@ export function AccountSheet({ accounts, selection, statuses, addAccount, remove
                 <StackedPictures accounts={accounts} size={44} />
                 <span className="acct-text">
                   <span className="acct-name">All accounts</span>
-                  <span className="acct-sub">{accounts.length === 1 ? 'Your newest games' : `Newest games from all ${accounts.length}`}</span>
                 </span>
                 <span className="acct-check">{isSel({ kind: 'all' }) && <CheckIcon size={22} />}</span>
               </button>
@@ -82,7 +81,7 @@ export function AccountSheet({ accounts, selection, statuses, addAccount, remove
                   {confirmRemove === a.id ? (
                     <div className="acct-confirm" role="group" aria-label={`Remove ${a.username}`} data-testid={`remove-confirm-${a.id}`}>
                       <p>
-                        Remove <b>{a.username}</b> from this device? Reviews you have already opened stay.
+                        Remove <b>{a.username}</b>?
                       </p>
                       <div className="acct-confirm-actions">
                         <button type="button" className="kz-btn kz-btn-quiet" onClick={() => setConfirmRemove(null)}>
@@ -119,7 +118,7 @@ export function AccountSheet({ accounts, selection, statuses, addAccount, remove
                               {syncSentence(st?.error, a.username)}
                             </span>
                           ) : (
-                            <span className="acct-sub">{a.rating !== undefined ? `Rating ${a.rating}` : 'chess.com'}</span>
+                            <span className="acct-sub">{a.rating !== undefined ? a.rating : 'chess.com'}</span>
                           )}
                         </span>
                         <span className="acct-check">{sel && <CheckIcon size={22} />}</span>
@@ -154,7 +153,7 @@ export function AccountSheet({ accounts, selection, statuses, addAccount, remove
           <span className="acct-action-icon">
             <ShareIcon size={19} />
           </span>
-          Set up sharing
+          Sharing
           <span className="acct-action-end">
             <ArrowRightIcon />
           </span>

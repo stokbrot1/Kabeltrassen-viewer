@@ -222,7 +222,7 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
           addAccount={library.addAccount}
           onAdded={() => setChosen(null)}
           onPaste={paste}
-          note={needAccount ? 'To open the game you shared, add your chess.com username first.' : undefined}
+          note={needAccount ? 'Add your username to open that game.' : undefined}
         />
         {pasteFlow.element}
       </>
@@ -305,7 +305,7 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
           report={review.report}
           progress={review.progress}
           analysing={review.status === 'analysing'}
-          problem={review.status === 'error' ? 'The analysis stopped unexpectedly. Open the game again to retry.' : undefined}
+          problem={review.status === 'error' ? 'Analysis stopped. Open the game again.' : undefined}
           avatars={avatars}
           onStartReview={onStartReview}
           onOpenLabel={onOpenLabel}

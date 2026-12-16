@@ -10,12 +10,12 @@ export type PasteOutcome =
 type Reason = Extract<ParsePgnResult, { ok: false }>['reason'];
 
 export const PASTE_MESSAGES: Record<Reason | 'link', string> = {
-  empty: 'There is nothing to review yet: copy a game on chess.com (Share, then PGN) and paste it here.',
-  'not-pgn': 'That doesn’t look like a chess game: copy it from chess.com’s Share menu as PGN and try again.',
-  'illegal-move': 'This game contains a move that isn’t possible on the board, so it can’t be reviewed.',
-  variant: 'Only standard chess games can be reviewed, not variants.',
-  'no-moves': 'This game has no moves yet, so there is nothing to review.',
-  link: 'Game links will work once your chess.com account is added in a coming update, so for now please copy the game as PGN instead.',
+  empty: 'Copy a PGN first.',
+  'not-pgn': 'That isn’t a PGN game.',
+  'illegal-move': 'This game has an illegal move.',
+  variant: 'Standard chess only.',
+  'no-moves': 'This game has no moves.',
+  link: 'Links don’t work yet, paste the PGN.',
 };
 
 /** A chess.com game page, e.g. https://www.chess.com/game/live/123456 or /analysis/game/daily/… */
