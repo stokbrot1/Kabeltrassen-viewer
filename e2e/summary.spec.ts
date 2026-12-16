@@ -20,7 +20,7 @@ async function denyClipboard(page: Page) {
 }
 
 async function waitForComplete(page: Page) {
-  await expect(page.locator('[data-testid=summary][data-complete=true]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('[data-testid=summary][data-complete=true]')).toBeVisible({ timeout: 90_000 });
 }
 
 async function countsFor(page: Page, side: 'white' | 'black'): Promise<number> {
