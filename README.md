@@ -3,9 +3,19 @@
 A personal app that reviews chess.com games like chess.com's Game Review, running Stockfish in
 the browser. Specification: [`SPEC.md`](SPEC.md). Status: [`PROGRESS.md`](PROGRESS.md).
 
-**Current stage: 2 (paste a game, get the summary).** Tap Paste with a chess.com PGN on the
-clipboard: the game is analysed in the browser and the Summary fills in. The stage 1 check page
-(API access, publish delay, engine speed) is at `/#check`.
+**Live: https://kibitz.stokbrot.workers.dev** (stage 5: phone-ready). Enter a chess.com username
+and the newest game is reviewed; tap a game in Games, paste a PGN, or share one to the app.
+Reviews are stored on the device and open offline. The check page (API access, engine speed) is at `/#check`.
+
+### Install on Android
+1. Open the live URL in Chrome.
+2. Menu (⋮) → **Add to Home screen** / **Install app**.
+3. Open Kibitz from the home screen. It now appears in Android's share sheet: share a PGN or a
+   chess.com game link from the chess.com app to Kibitz to review it.
+
+Measured on a Samsung Galaxy S22+ (`/#check`): chess.com API answers in 41–61 ms directly from the
+page (no proxy needed); 10 positions in 7.3 s with 4 engines, which estimates about 15 s for the
+fast pass of a 40-move game.
 
 ## Reference game: ours vs chess.com
 
@@ -65,8 +75,9 @@ npx tsx scripts/calibrate.ts --api --set winChance.kLow=0.003
 ## Deployment
 
 Cloudflare Pages, connected to this repository: build command `npm run build`, output folder
-`dist`. Pushing to `main` updates the live app; pull requests get a preview link.
-The live URL and phone install steps are added here once the first deploy is confirmed.
+`dist`. Pushing to `main` rebuilds and updates https://kibitz.stokbrot.workers.dev by itself; other
+branches get a preview link. The installed app updates on its next start (service worker with
+`autoUpdate`).
 
 ## Development
 
