@@ -14,9 +14,16 @@ export interface GameLink {
 const HOST = /(?:https?:\/\/)?(?:(?:www|m)\.)?chess\.com/i;
 
 export function parseGameLink(text: string): GameLink | null {
-  const found = new RegExp(`${HOST.source}[^\\s"'<>]*`, 'i').exec(text);
-  if (!found) return null;
-  const url = found[0].replace(/[).,;!]+$/, '');
+  // Every "chess.com" in the text is tried: share texts often say "on Chess.com!" before the link.
+  for (const found of text.matchAll(new RegExp(`${HOST.source}[^\\s"'<>]*`, 'gi'))) {
+    const link = parseOne(found[0]);
+    if (link) return link;
+  }
+  return null;
+}
+
+function parseOne(raw: string): GameLink | null {
+  const url = raw.replace(/[).,;!]+$/, '');
   const rest = url.replace(HOST, '');
   const path = rest.split(/[?#]/)[0] ?? '';
   const frag = /#g=(\d+)/.exec(rest);
