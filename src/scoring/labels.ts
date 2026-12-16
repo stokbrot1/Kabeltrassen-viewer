@@ -9,7 +9,8 @@
  *   4. Great      the engine's first choice, critical: the best alternative is ≥ 0.10 worse or
  *                 falls into a worse category (losing / equal / winning); no recaptures,
  *                 no moves with very few legal alternatives, not in a lost position
- *   5. Best       the engine's first choice (or a move that delivers checkmate)
+ *   5. Best       the engine's first choice, or any move that delivers checkmate
+ *                 (a mating move is never Great or Brilliant)
  *   6. Miss       opponent's previous move lost ≥ 0.10, I was winning (≥ 0.70) and my move left
  *                 me equal or worse (≤ 0.60) but not clearly losing (> 0.30)
  *   7. Loss       Excellent ≤ 0.02 < Good ≤ 0.05 < Inaccuracy ≤ 0.10 < Mistake < 0.20 ≤ Blunder
@@ -148,7 +149,7 @@ export function labelMove(ctx: LabelContext, cfg: ScoringConfig = SCORING_CONFIG
   if (!f.deliversMate && brilliantByNumbers(facts, rating, cfg) && sacrificeInfo(move.fenBefore, move.uci, cfg).isSacrifice) {
     return out('brilliant');
   }
-  if (move.legalMoves >= cfg.great.minLegalMoves && !isRecapture(move, ctx.prevMove) && greatByNumbers(facts, cfg)) {
+  if (!f.deliversMate && move.legalMoves >= cfg.great.minLegalMoves && !isRecapture(move, ctx.prevMove) && greatByNumbers(facts, cfg)) {
     return out('great');
   }
   if (best) return out('best');

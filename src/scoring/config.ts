@@ -19,12 +19,11 @@ export const SCORING_CONFIG = {
     kHigh: 0.00368208, // Lichess constant
     ratingHigh: 2200,
     /**
-     * Centipawn scores are clamped to ±cpCeiling (Lichess does the same with 1000).
-     * Mate in n (not yet delivered) counts as ±cpCeiling too, so a forced mate is
-     * "as winning as it gets" on the curve, but never quite 100%. Only a delivered
-     * checkmate is exactly 1 / 0.
+     * The curve argument k·cp is clamped to ±maxCurveArg. 3.682 equals Lichess's
+     * ±1000 cp clamp at k = 0.00368, so the plateau (97.5%) is the same at every rating.
+     * Mate in n (not yet delivered) sits on the plateau. Only a delivered checkmate is exactly 1 / 0.
      */
-    cpCeiling: 1000,
+    maxCurveArg: 3.682,
   },
 
   /**
@@ -116,8 +115,8 @@ export const SCORING_CONFIG = {
   pass2: {
     /** Re-search moves that lost at least this much. */
     minLoss: 0.05,
-    /** Re-search when the loss is this close to a label boundary. */
-    boundaryMargin: 0.012,
+    /** Re-search when the loss is within this fraction of a label boundary (0.2 → 0.10 ± 0.02). */
+    boundaryMargin: 0.2,
     /** Candidate Great: played the best move and the second-best gap is at least this. */
     greatCandidateGap: 0.05,
     /** Candidate Brilliant: sacrifice and loss up to this. */

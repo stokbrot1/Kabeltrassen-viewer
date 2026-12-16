@@ -28,7 +28,7 @@ export function selectPass2(game: ParsedGame, positions: (PositionEval | undefin
     if (move.legalMoves === 1) return;
     const prevLoss = losses[ply - 1];
     let pick = f.expectedLoss >= p2.minLoss;
-    if (!pick && !f.isEngineBest) pick = bounds.some((b) => Math.abs(f.expectedLoss - b) <= p2.boundaryMargin);
+    if (!pick && !f.isEngineBest) pick = bounds.some((b) => Math.abs(f.expectedLoss - b) <= p2.boundaryMargin * b);
     if (!pick && f.isEngineBest && f.alternativeExpected !== undefined) pick = f.bestExpected - f.alternativeExpected >= p2.greatCandidateGap;
     if (!pick && !f.isEngineBest && prevLoss !== undefined && prevLoss >= p2.missCandidateOpponentLoss) {
       pick = f.expectedBefore >= cfg.miss.winningAvailable - 0.1;

@@ -22,29 +22,21 @@ export function curveK(rating: number, cfg: ScoringConfig = SCORING_CONFIG): num
 
 /** Win% (0..100) for the side whose centipawn score this is. */
 export function winPercentFromCp(cp: number, rating: number, cfg: ScoringConfig = SCORING_CONFIG): number {
-  const c = Math.max(-cfg.winChance.cpCeiling, Math.min(cfg.winChance.cpCeiling, cp));
-  const k = curveK(rating, cfg);
-  return 50 + 50 * (2 / (1 + Math.exp(-k * c)) - 1);
-}
-
-/**
- * White-perspective centipawns for a score. Mate in n maps to ±cpCeiling
- * (see config). Mate 0 is resolved by the caller from the side to move.
- */
-export function scoreToCp(score: WhiteScore, cfg: ScoringConfig = SCORING_CONFIG): number {
-  if (score.kind === 'cp') return score.value;
-  return score.value >= 0 ? cfg.winChance.cpCeiling : -cfg.winChance.cpCeiling;
+  const m = cfg.winChance.maxCurveArg;
+  const x = Math.max(-m, Math.min(m, curveK(rating, cfg) * cp));
+  return 50 + 50 * (2 / (1 + Math.exp(-x)) - 1);
 }
 
 /**
  * Expected points (0..1) for `side` from a White-perspective score in a
- * position with `toMove` to move. Mate 0 means `toMove` is checkmated.
+ * position with `toMove` to move. Mate in n sits on the curve's plateau;
+ * mate 0 means `toMove` is checkmated.
  */
 export function expectedFromScore(score: WhiteScore, side: Color, toMove: Color, rating: number, cfg: ScoringConfig = SCORING_CONFIG): number {
   if (score.kind === 'mate' && score.value === 0) return side === toMove ? 0 : 1;
-  const whiteCp = scoreToCp(score, cfg);
-  const cp = side === 'white' ? whiteCp : -whiteCp;
-  return winPercentFromCp(cp, rating, cfg) / 100;
+  const sign = side === 'white' ? 1 : -1;
+  if (score.kind === 'mate') return winPercentFromCp(sign * (score.value > 0 ? Infinity : -Infinity), rating, cfg) / 100;
+  return winPercentFromCp(sign * score.value, rating, cfg) / 100;
 }
 
 /** Expected points for `side` in an evaluated position. Handles terminal positions exactly. */
