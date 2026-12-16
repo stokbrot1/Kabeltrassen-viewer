@@ -112,5 +112,18 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - [ ] Reviewer pass 2, then fix what it finds.
 - [ ] Desktop sharing (Stage 6, extension) and iOS: not tested, no device.
 
+## Stage 6: desktop extension (built, needs the user's test)
+
+### Finished
+- `extension/`: Manifest V3, no permissions. "Review" button next to "Game Review" on the
+  game-over screen, in the Share dialog, and a floating fallback on game pages. Sends `#pgn=` or
+  `#game=` to the live app; one clear sentence if nothing is found.
+- Build packs it into `/kibitz-extension.zip`; the desktop Sharing page links it with 3 steps.
+- Tests: 3 unit (link forms, PGN check, fragment round-trip), 4 Playwright with the real extension
+  loaded in Chromium on stand-in chess.com pages, 1 for the download.
+
+### Open
+- [ ] The real chess.com page was never inspected (blocked here). User test on the PC.
+
 ## Next step
 Finish Stage 5 (reviewer pass 2), open a PR, report to the user. Stage 6 waits for the user.
