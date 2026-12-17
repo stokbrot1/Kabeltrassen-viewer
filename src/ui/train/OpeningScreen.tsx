@@ -3,6 +3,7 @@ import { getRepo } from '../../data/repo';
 import { loadIndex, loadTree, type OpeningIndexEntry } from '../../train/openingSource';
 import { dueKeys, freshOpeningState, loadOpeningState, newLeft, OPENING_KEY, progress } from '../../train/openingState';
 import { enumerateLines, myKeys, type Line } from '../../train/openingTree';
+import type { Color } from '../../shared/types';
 import type { OpeningState, OpeningTree } from '../../train/types';
 import { BackIcon } from '../review/icons';
 import { OpeningRun, type RunEntry, type RunMode } from './OpeningRun';
@@ -10,7 +11,7 @@ import { OpeningRun, type RunEntry, type RunMode } from './OpeningRun';
 type View = { kind: 'list' } | { kind: 'detail'; id: string } | { kind: 'run'; mode: RunMode; ids: string[]; key: number };
 
 /** Opening list → one opening → learn a new line or practise what is due. */
-export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?: () => number }) {
+export function OpeningScreen({ onBack, onPlay, now = Date.now }: { onBack(): void; onPlay?(fen: string, side: Color): void; now?: () => number }) {
   const repo = useMemo(() => getRepo(), []);
   const [index, setIndex] = useState<OpeningIndexEntry[] | null>(null);
   const [error, setError] = useState(false);
@@ -100,6 +101,7 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
         entries={entries}
         initial={stRef.current}
         onSave={onSave}
+        onPlay={onPlay}
         now={now}
         onExit={() => setView(view.ids.length === 1 ? { kind: 'detail', id: view.ids[0]! } : { kind: 'list' })}
       />

@@ -106,6 +106,13 @@ test.describe('openings', () => {
     await expect(page.getByTestId('opening-result')).toBeVisible();
     // The last move of the line was Nd6#.
     await expect(run(page)).toHaveAttribute('data-fen', /\/2pN1n2\//);
+    // "Play on" opens the free board at the same position, from White's side.
+    const fen = (await run(page).getAttribute('data-fen'))!;
+    await page.getByTestId('opening-play-on').click();
+    await expect(page.getByTestId('free-board')).toHaveAttribute('data-fen', fen);
+    await expect(page.getByTestId('free-board')).toHaveAttribute('data-orientation', 'white');
+    await page.getByTestId('board-back').click();
+    await expect(page.getByTestId('openings')).toBeVisible();
   });
 
   test('a tap that wobbles into a tiny drag does not lock the board', async ({ page }, info) => {

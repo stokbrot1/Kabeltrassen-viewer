@@ -494,6 +494,10 @@ footer { margin-top: 20px; text-align: center; }
 .tr-tile-icon { color: var(--accent-fg); }
 .tr-tile-name { margin-top: auto; font-size: 17px; font-weight: 800; }
 .tr-tile-value { min-height: 34px; font-size: 30px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tr-tile-wide { grid-column: 1 / -1; min-height: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; row-gap: 2px; }
+.tr-tile-wide .tr-tile-name { margin-top: 0; }
+.tr-tile-sub { grid-column: 1; font-size: 14px; color: var(--muted); }
+.tr-tile-go { grid-column: 2; grid-row: 1 / span 2; color: var(--muted); display: flex; }
 .tr-tile-value.is-text { min-height: 34px; font-size: 17px; font-weight: 700; color: var(--muted); line-height: 1.25; }
 
 /* ---- openings ---- */

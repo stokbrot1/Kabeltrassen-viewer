@@ -23,6 +23,7 @@ const SharingPage = lazy(() => import('./ui/SharingPage').then((m) => ({ default
 const TrainScreen = lazy(() => import('./ui/train/TrainScreen').then((m) => ({ default: m.TrainScreen })));
 const PuzzleScreen = lazy(() => import('./ui/train/PuzzleScreen').then((m) => ({ default: m.PuzzleScreen })));
 const OpeningScreen = lazy(() => import('./ui/train/OpeningScreen').then((m) => ({ default: m.OpeningScreen })));
+const FreeBoard = lazy(() => import('./ui/train/FreeBoard').then((m) => ({ default: m.FreeBoard })));
 
 function Later({ children }: { children: ReactNode }) {
   return <Suspense fallback={<div className="kz-screen" aria-busy="true" />}>{children}</Suspense>;
@@ -37,6 +38,14 @@ const PUSHED = 'kibitz-review';
  * Android's back gesture always returns to the Summary. Moving between pushed screens replaces the
  * entry (never deeper than one), and stepping through moves only replaces the hash.
  */
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return '';
+  }
+}
+
 function useHashRoute(): { route: string; go(route: string): void; back(): void } {
   const [hash, setHash] = useState(() => window.location.hash);
   useEffect(() => {
@@ -243,10 +252,25 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
           <PuzzleScreen onBack={() => go('train')} />
         </Later>
       );
+    if (route === 'train/board')
+      return (
+        <Later>
+          <FreeBoard onBack={() => go('train')} />
+        </Later>
+      );
+    if (route.startsWith('train/board/')) {
+      // train/board/<w|b>/<fen>: opened from the end of an opening line.
+      const [, , c, f] = route.split('/');
+      return (
+        <Later>
+          <FreeBoard key={route} onBack={() => go('train/openings')} orientation={c === 'b' ? 'black' : 'white'} startFen={safeDecode(f ?? '')} />
+        </Later>
+      );
+    }
     if (route === 'train/openings')
       return (
         <Later>
-          <OpeningScreen onBack={() => go('train')} />
+          <OpeningScreen onBack={() => go('train')} onPlay={(fen, side) => go(`train/board/${side === 'black' ? 'b' : 'w'}/${encodeURIComponent(fen)}`)} />
         </Later>
       );
   }

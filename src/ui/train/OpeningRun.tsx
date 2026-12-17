@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Color } from '../../shared/types';
 import type { Line } from '../../train/openingTree';
 import { pickLine, pickRepeat, repeatKey, nextToLearn } from '../../train/openingDrill';
 import { gradePosition, markLearned, newLeft } from '../../train/openingState';
@@ -50,11 +51,13 @@ export interface OpeningRunProps {
   /** Learn mode: start with this line (the first one not learned yet when omitted). */
   onSave(s: OpeningState): void;
   onExit(): void;
+  /** Continue freely from the line's final position, with analysis. */
+  onPlay?(fen: string, side: Color): void;
   now?: () => number;
 }
 
 /** One line at a time: watch it (learn mode), then play my side of it. */
-export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.now }: OpeningRunProps) {
+export function OpeningRun({ mode, entries, initial, onSave, onExit, onPlay, now = Date.now }: OpeningRunProps) {
   const [v, setV] = useState<View>(EMPTY);
   const [muted, setMutedState] = useState(isMuted());
   const st = useRef<OpeningState>(initial);
@@ -359,6 +362,9 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
                   <button type="button" className="kz-btn kz-btn-primary rv-action" onClick={next} data-testid="opening-next">
                     {mode === 'practise' ? 'Next' : 'Next line'}
                   </button>
+                )}
+                {onPlay && (
+                  <button type="button" className="kz-btn kz-btn-quiet rv-action" onClick={() => onPlay(v.fen, color)} data-testid="opening-play-on">Play on</button>
                 )}
                 <button type="button" className="kz-btn kz-btn-quiet rv-action" onClick={onExit} data-testid="opening-done">Done</button>
               </div>
