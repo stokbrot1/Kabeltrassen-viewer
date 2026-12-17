@@ -19,7 +19,7 @@ import { labelMove, moveFacts } from './labels';
 import { expectedForSide } from './winChance';
 
 /** Bump when scoring changes so stored reports are recomputed. */
-export const SCORING_VERSION = 1;
+export const SCORING_VERSION = 2;
 
 const START_EPD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
 

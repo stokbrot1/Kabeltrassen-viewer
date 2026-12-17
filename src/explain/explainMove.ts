@@ -316,7 +316,7 @@ function swingSentence(f: Facts): string {
   if (a.rank === b.rank) {
     if (a.rank === 0) return `This gives ${opp} easier play`;
     const moverAhead = a.rank * sign > 0;
-    return moverAhead ? `${sideName(mover)} is still ${moverCat(a.rank * sign)}, but less clearly` : `This makes ${sideName(mover)}'s position harder`;
+    return moverAhead ? `${sideName(mover)} is still ${moverCat(a.rank * sign)}, but by less` : `This makes ${sideName(mover)}'s position harder`;
   }
   const lead = b.rank * sign < 0 && a.rank * sign >= 0 ? `This lets ${opp} take over: ` : a.rank * sign >= 3 && b.rank * sign < 3 ? 'This throws away the win: ' : '';
   const body = `the position goes from ${a.text} to ${b.text}`;

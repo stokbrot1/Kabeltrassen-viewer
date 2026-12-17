@@ -165,6 +165,24 @@ describe('sync', () => {
     expect(snap().statuses[0]).toMatchObject({ state: 'error', error: 'rate-limited' });
   });
 
+  it('adding an account while chess.com is busy says so within about 5 s', async () => {
+    core = new LibraryCore({ repo, api: client(api), scoringVersion: 1 });
+    await core.start();
+    let n = 0;
+    api.profile = () => {
+      n++;
+      return Promise.resolve(fail('rate-limited'));
+    };
+    const r = core.addAccount('stokbrot');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await r).toEqual({ ok: false, error: 'rate-limited' });
+    expect(n).toBe(2);
+    // A second try during the cooldown answers at once instead of waiting a minute.
+    const r2 = core.addAccount('stokbrot');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await r2).toEqual({ ok: false, error: 'rate-limited' });
+  });
+
   it('keeps games and the selection across restarts', async () => {
     api.months.set('a/2026/12', [game(1, 'a', 'x', REFERENCE_END_TIME)]);
     api.months.set('b/2026/12', [game(2, 'y', 'b', REFERENCE_END_TIME)]);

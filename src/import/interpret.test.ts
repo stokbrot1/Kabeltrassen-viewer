@@ -44,7 +44,9 @@ describe('interpretText', () => {
     expect(interpretText('')).toEqual({ kind: 'unusable', reason: 'empty' });
     expect(interpretText('hello there')).toEqual({ kind: 'unusable', reason: 'not-a-game' });
     expect(interpretText('[Variant "Chess960"]\n[Result "1-0"]\n\n1. e4 e5 1-0')).toEqual({ kind: 'unusable', reason: 'variant' });
-    expect(interpretText(REFERENCE_PGN.replace('[Result "1-0"]', '[Result "*"]').replace(/1-0\s*$/, '*'))).toEqual({ kind: 'unusable', reason: 'unfinished' });
+    expect(interpretText('[Event "Live Chess"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 *')).toEqual({ kind: 'unusable', reason: 'unfinished' });
+    // Ends in mate but the result token is missing: finished after all.
+    expect(interpretText(REFERENCE_PGN.replace('[Result "1-0"]', '[Result "*"]').replace(/1-0\s*$/, '*')).kind).toBe('pgn');
     expect(interpretText('1. e4 e5 2. Ke3 Ke6 3. Qh8 *')).toEqual({ kind: 'unusable', reason: 'illegal' });
   });
 });

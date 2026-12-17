@@ -11,10 +11,11 @@ export interface MoveListProps {
   onJump(ply: number): void;
 }
 
-const MoveCell = memo(function MoveCell({ ply, san, label, active, onJump }: { ply: number; san: string; label: Label | undefined; active: boolean; onJump(ply: number): void }) {
+const MoveCell = memo(function MoveCell({ ply, san, label, active, tabbable, onJump }: { ply: number; san: string; label: Label | undefined; active: boolean; tabbable: boolean; onJump(ply: number): void }) {
   return (
     <button
       type="button"
+      tabIndex={tabbable ? 0 : -1}
       className={`rv-move${active ? ' is-active' : ''}`}
       data-testid={`move-${ply}`}
       data-label={label ?? ''}
@@ -42,8 +43,13 @@ export const MoveList = memo(function MoveList({ sans, labels, ply, onJump }: Mo
     }
     const el = list.querySelector<HTMLElement>(`[data-ply="${ply}"]`);
     if (!el) return;
-    const top = el.offsetTop;
-    const bottom = top + el.offsetHeight;
+    // One Tab stop for the whole list: keep keyboard focus on the current move.
+    if (list.contains(document.activeElement) && document.activeElement !== el) el.focus({ preventScroll: true });
+    // Measured on screen: offsetTop is relative to the nearest positioned ancestor, which may not be the list.
+    const lr = list.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const top = er.top - lr.top + list.scrollTop;
+    const bottom = top + er.height;
     const pad = 8;
     if (top < list.scrollTop + pad) list.scrollTop = Math.max(0, top - pad);
     else if (bottom > list.scrollTop + list.clientHeight - pad) list.scrollTop = bottom - list.clientHeight + pad;
@@ -51,14 +57,15 @@ export const MoveList = memo(function MoveList({ sans, labels, ply, onJump }: Mo
 
   const rows: number[] = [];
   for (let i = 0; i < sans.length; i += 2) rows.push(i);
+  const tabStop = ply >= 0 && ply < sans.length ? ply : 0;
 
   return (
     <ol ref={ref} className="rv-moves" data-testid="move-list" aria-label="Moves">
       {rows.map((i) => (
         <li key={i} className="rv-move-row">
           <span className="rv-move-no">{i / 2 + 1}.</span>
-          <MoveCell ply={i} san={sans[i] ?? ''} label={labels[i]} active={ply === i} onJump={onJump} />
-          {i + 1 < sans.length ? <MoveCell ply={i + 1} san={sans[i + 1] ?? ''} label={labels[i + 1]} active={ply === i + 1} onJump={onJump} /> : <span />}
+          <MoveCell ply={i} san={sans[i] ?? ''} label={labels[i]} active={ply === i} tabbable={tabStop === i} onJump={onJump} />
+          {i + 1 < sans.length ? <MoveCell ply={i + 1} san={sans[i + 1] ?? ''} label={labels[i + 1]} active={ply === i + 1} tabbable={tabStop === i + 1} onJump={onJump} /> : <span />}
         </li>
       ))}
     </ol>

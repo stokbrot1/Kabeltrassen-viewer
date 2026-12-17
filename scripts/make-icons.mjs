@@ -14,6 +14,11 @@ const jobs = [
   ['public/apple-touch-icon.png', 180, 0, '#262421'],
   // Maskable: full-bleed background, artwork inside the 80% safe zone.
   ['public/icon-maskable-512.png', 512, 0.04, '#262421'],
+  // Desktop browser extension (Stage 6).
+  ['extension/icons/icon-16.png', 16, 0, 'transparent'],
+  ['extension/icons/icon-32.png', 32, 0, 'transparent'],
+  ['extension/icons/icon-48.png', 48, 0, 'transparent'],
+  ['extension/icons/icon-128.png', 128, 0, 'transparent'],
 ];
 for (const [out, size, pad, bg] of jobs) {
   await page.setViewportSize({ width: size, height: size });

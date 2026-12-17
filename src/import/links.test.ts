@@ -24,6 +24,9 @@ describe('parseGameLink', () => {
       expect(l?.kind).toBe(kind);
     });
   }
+  it('finds the link after a bare "Chess.com" in share text', () => {
+    expect(parseGameLink('Check out this game on Chess.com! https://www.chess.com/game/live/123456789')).toMatchObject({ gameId: '123456789', kind: 'live' });
+  });
   it('rejects other pages and other sites', () => {
     expect(parseGameLink('https://www.chess.com/member/stokbrot')).toBeNull();
     expect(parseGameLink('https://lichess.org/abcdef')).toBeNull();

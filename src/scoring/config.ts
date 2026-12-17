@@ -14,7 +14,7 @@ export const SCORING_CONFIG = {
    * pawn is worth fewer winning chances, as chess.com says it does.
    */
   winChance: {
-    kLow: 0.0025,
+    kLow: 0.0035, // tuned on the API train set (was 0.0025), see calibration/RESULTS.md
     ratingLow: 700,
     kHigh: 0.00368208, // Lichess constant
     ratingHigh: 2200,
@@ -91,7 +91,7 @@ export const SCORING_CONFIG = {
     /** Window size = plies / windowDivisor, clamped to [windowMin, windowMax]. */
     windowDivisor: 10,
     weightMin: 0.5,
-    weightMax: 12,
+    weightMax: 6, // tuned on the API train set (was 12)
     /** Harmonic mean floor per move, so one 0% move does not make the mean 0. */
     harmonicFloor: 1,
   },

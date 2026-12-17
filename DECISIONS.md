@@ -103,3 +103,42 @@ Small decisions made without asking, newest last. Change any of them freely.
 - **Redesign (after user feedback):** colours close to chess.com's dark palette, green primary
   button with a darker edge, much less text, no taglines or footers. Only colours and general feel
   are borrowed; no logo, art, pieces or sounds.
+
+## Review follow-ups (before Stage 5)
+- Hover styles apply only on devices with a mouse (`@media (hover: hover)`), so taps on the phone leave no stuck highlight.
+- The move list is one Tab stop (roving tabindex); arrow keys move through the game and focus follows the current move.
+- A PGN ending in a dangling move number ("… 23." or "… 23...") is accepted: the number is dropped before parsing.
+- Bug: reports were stored under the PGN hash instead of the game's id, so the Games list never showed accuracy. The app now passes the record id; old reports are re-analysed once.
+- A 429 while syncing stays quiet: retry after 5 s and 15 s, the banner only if both fail. The loading state shows meanwhile. The spec asks for nothing faster.
+- The small square in a Games row is the colour played (chess.com convention, with a tooltip); kept.
+
+## Stage 6: desktop extension
+- **chess.com could not be inspected from here.** The session's network blocks www.chess.com, and
+  chess.com showed headless browsers a bot challenge earlier. So the extension does not rely on
+  chess.com's class names. It finds its places by text and structure, which change less often:
+  the button whose text is exactly "Game Review" (game-over screen) and a dialog that mentions
+  "Share" and holds a PGN or a game link (share menu). Tests run against stand-in pages.
+- **Fallback:** on any `/game/…` or `/analysis/game/…` page without an inline button, a small floating
+  "Review" button appears bottom-right, so a layout change does not hide the feature.
+- **What is sent:** the PGN if one is visible (`#pgn=`), else the canonical game link (`#game=`), in
+  the URL fragment of the live app. If neither is found: one sentence telling the user to copy the
+  PGN and use Paste.
+- **Distribution:** no Chrome Web Store. The build zips `extension/` into `/kibitz-extension.zip`
+  (own stored-zip writer, no dependency); the desktop Sharing page links it with three steps
+  (unzip, Developer mode → Load unpacked, use).
+- The service worker now passes requests for files it did not precache (any path with an
+  extension) to the network instead of answering with `index.html`, so the zip downloads.
+- The extension has no permissions and no background script; it only adds buttons and opens a tab.
+
+## Reviewer pass 2 (fixed / kept)
+- Fixed: share text with a bare "Chess.com" before the link; a mate or stalemate with no result
+  token counts as finished; Chess960 with HFhf castling says "standard chess only"; board pieces
+  are no longer 28 Tab stops; the current move stays in view on desktop and in landscape (the move
+  list fills the panel there); full-width "All accounts" row; visible black side square; wording
+  (unknown player, "Waiting for chess.com to publish this game", one explanation sentence).
+- Adding an account during a 429 retries once after 5 s and then shows "chess.com is busy";
+  background syncs keep the 5 s / 15 s backoff.
+- Kept: pass 2 changes numbers after the report is shown, without an indicator. The spec says
+  "Update labels quietly". A reload during pass 2 re-analyses (analysis cannot resume).
+- Kept: unreviewed games show no accuracy in the list (chess.com's own accuracy is not shown
+  anywhere; Kibitz's numbers only). The ~70 ms flash after adding an account was left as is.

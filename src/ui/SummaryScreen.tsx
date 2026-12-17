@@ -55,7 +55,7 @@ export function SummaryScreen({ game, report, progress, analysing, problem, avat
           <div className="sum-row sum-big" role="row">
             <span className="sum-name" role="rowheader">Accuracy</span>
             {SIDES.map((side) => (
-              <BigValue key={side} side={side} testId={`acc-${side}`} value={finished && report ? report[side].accuracy.toFixed(1) : null} />
+              <BigValue key={side} side={side} testId={`acc-${side}`} value={finished && report ? (movesOf(report, side) === 0 ? '–' : report[side].accuracy.toFixed(1)) : null} />
             ))}
           </div>
 
@@ -97,7 +97,7 @@ export function SummaryScreen({ game, report, progress, analysing, problem, avat
           <div className="sum-row sum-big" role="row">
             <span className="sum-name" role="rowheader">Game Rating</span>
             {SIDES.map((side) => (
-              <BigValue key={side} side={side} testId={`rating-${side}`} value={finished && report ? String(report[side].gameRating) : null} />
+              <BigValue key={side} side={side} testId={`rating-${side}`} value={finished && report ? (movesOf(report, side) < MIN_MOVES_FOR_RATING ? '–' : String(report[side].gameRating)) : null} />
             ))}
           </div>
         </div>
@@ -138,6 +138,12 @@ function Player({ side, info, url, winner }: { side: Color; info: PlayerInfo; ur
       </span>
     </div>
   );
+}
+
+/** Too few moves for a meaningful strength estimate. */
+const MIN_MOVES_FOR_RATING = 3;
+function movesOf(report: NonNullable<SummaryScreenProps['report']>, side: Color): number {
+  return Object.values(report[side].counts).reduce((a, b) => a + b, 0);
 }
 
 function BigValue({ side, value, testId }: { side: Color; value: string | null; testId: string }) {

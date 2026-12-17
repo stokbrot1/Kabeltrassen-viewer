@@ -48,4 +48,20 @@ describe('parsePgn', () => {
     expect(looksLikePgn('1.d4 d5')).toBe(true);
     expect(looksLikePgn('https://www.chess.com/game/live/123')).toBe(false);
   });
+  it('accepts a dangling move number at the end', () => {
+    for (const [text, plies] of [['1. e4 e5 2.', 2], ['1. e4 e5 2. *', 2], ['1. e4 e5 2. Nf3 2...', 3]] as const) {
+      const r = parsePgn(text);
+      expect(r.ok && r.game.moves.length).toBe(plies);
+    }
+  });
+  it('takes the result from a mate or stalemate when the result token is missing', () => {
+    const mate = parsePgn('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#');
+    expect(mate.ok && mate.game.result).toBe('1-0');
+    const open = parsePgn('1. e4 e5 2. Nf3');
+    expect(open.ok && open.game.result).toBe('*');
+  });
+  it('reports Chess960 as a variant even when its castling looks illegal', () => {
+    const r = parsePgn('[Variant "Chess960"]\n[FEN "bbqnnrkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNNRKR w HFhf - 0 1"]\n\n1. e4 e5 2. O-O O-O 1-0');
+    expect(!r.ok && r.reason).toBe('variant');
+  });
 });

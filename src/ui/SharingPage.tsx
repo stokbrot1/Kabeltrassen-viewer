@@ -12,7 +12,7 @@ function isInstalled(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
 }
 
-/** "Sharing": three short steps for Android, two for the other devices. */
+/** "Sharing": the steps for this device only (Android share sheet, desktop extension, iOS Paste). */
 export function SharingPage({ onBack }: { onBack(): void }) {
   const device = detectDevice();
   const installed = isInstalled();
@@ -33,13 +33,28 @@ export function SharingPage({ onBack }: { onBack(): void }) {
             Pick <b>Kibitz</b>
           </>,
         ]
-      : [
-          <>
-            chess.com game → <b>Share</b> → copy <b>PGN</b>
-          </>,
-          <>
-            Here: <span className="sharing-key"><PasteIcon size={15} /></span> <b>Paste</b>
-          </>,
+      : device === 'desktop'
+        ? [
+            <>
+              <a className="sharing-link" href="/kibitz-extension.zip" download data-testid="extension-download">
+                Download the extension
+              </a>{' '}
+              → unzip
+            </>,
+            <>
+              Chrome: <b>chrome://extensions</b> → <b>Developer mode</b> → <b>Load unpacked</b> → pick the folder
+            </>,
+            <>
+              chess.com game → <b>Review</b>
+            </>,
+          ]
+        : [
+            <>
+              chess.com game → <b>Share</b> → copy <b>PGN</b>
+            </>,
+            <>
+              Here: <span className="sharing-key"><PasteIcon size={15} /></span> <b>Paste</b>
+            </>,
         ];
   return (
     <div className="kz-screen sharing" data-testid="sharing" data-device={device}>

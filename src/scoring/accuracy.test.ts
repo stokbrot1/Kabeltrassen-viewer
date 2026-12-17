@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameAccuracy, harmonicMean, moveAccuracy, standardDeviation, volatilityWeights, weightedMean } from './accuracy';
+import { SCORING_CONFIG } from './config';
 
 describe('move accuracy (Lichess formula)', () => {
   it('known values', () => {
@@ -21,13 +22,13 @@ describe('game accuracy', () => {
     expect(harmonicMean([100, 50])).toBeCloseTo(66.667, 3);
     expect(harmonicMean([100, 0])).toBeCloseTo(2 / (1 / 100 + 1), 6); // floored at 1
   });
-  it('one weight per ply, clamped to [0.5, 12]', () => {
+  it('one weight per ply, clamped to [0.5, weightMax]', () => {
     const calm = Array.from({ length: 41 }, () => 50);
     const w = volatilityWeights(calm);
     expect(w).toHaveLength(40);
     expect(w.every((x) => x === 0.5)).toBe(true);
     const wild = Array.from({ length: 41 }, (_, i) => (i % 2 ? 0 : 100));
-    expect(volatilityWeights(wild).every((x) => x === 12)).toBe(true);
+    expect(volatilityWeights(wild).every((x) => x === SCORING_CONFIG.gameAccuracy.weightMax)).toBe(true);
     expect(volatilityWeights([50, 60])).toHaveLength(1);
     expect(volatilityWeights([50])).toHaveLength(0);
   });
