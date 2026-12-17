@@ -31,10 +31,18 @@ export const SCORING_CONFIG = {
    * Excellent ≤ excellentMax < Good ≤ goodMax < Inaccuracy < mistakeFrom ≤ Mistake < blunderFrom ≤ Blunder.
    */
   labels: {
+    /**
+     * Best also covers a move that is the engine's SECOND line when that line is at most this far
+     * below the first (expected points; ties count). -1 switches it off. Fitted on the 9 calibration
+     * games (18 sides): 0 (ties) took Best 210 → 245 (chess.com 248) and Excellent 167 → 140 (120);
+     * sum |ours − chess.com| over all known cells 212 → 186; larger values overshoot Best (0.01: 288).
+     */
+    bestMax: 0,
     excellentMax: 0.02,
     goodMax: 0.05,
     mistakeFrom: 0.1,
-    blunderFrom: 0.2,
+    /** 0.3 instead of chess.com's published 0.2: fitted on the 9 calibration games, Blunders 35 → 21 (chess.com 21), Mistakes 47 → 49 of 70. */
+    blunderFrom: 0.3,
   },
 
   brilliant: {
@@ -65,15 +73,23 @@ export const SCORING_CONFIG = {
     minLegalMoves: 3,
   },
 
+  /**
+   * Miss: fitted on the 9 calibration games. With the old rule (winning ≥ 0.7, left ≤ 0.6, not ≤ 0.3)
+   * we gave 4 Misses against chess.com's 25; with the values below 20 (sum |diff| of that label
+   * 21 → 11), at the cost of fewer Mistakes/Blunders being mislabelled. Leave-one-game-out total
+   * |diff| over all cells: 212 → 191 (in-sample 164).
+   */
   miss: {
     /** The opponent's previous move lost at least this much (= a Mistake or Blunder). */
     opponentMinLoss: 0.1,
     /** I could have been winning: expected points before my move (best line) at least this. */
-    winningAvailable: 0.7,
+    winningAvailable: 0.6,
     /** My move left me equal or worse: expected points after at most this. */
-    leftEqualOrWorse: 0.6,
-    /** If my move leaves me at or below this, it is a Blunder rather than a Miss. */
-    clearlyLosing: 0.3,
+    leftEqualOrWorse: 0.8,
+    /** If my move leaves me at or below this, it is a Blunder rather than a Miss (0 = never). */
+    clearlyLosing: 0,
+    /** My move itself lost at least this much. */
+    minLoss: 0.05,
   },
 
   /** Lichess move accuracy curve: a * exp(-b * winPercentLoss) - c (+ bonus), clamped 0..100. */
@@ -97,18 +113,20 @@ export const SCORING_CONFIG = {
   },
 
   /**
-   * Game Rating = rating + accuracySlope * (accuracy - accuracyPivot)
+   * Game Rating = ratingWeight * rating + accuracySlope * (accuracy - accuracyPivot)
    *              + lossSlope * (averageLoss - lossPivot), rounded to 50, clamped.
-   * Fitted to exactly two chess.com points (707 / 91.6 → 1450, 668 / 80.6 → 1250).
-   * Two points fix two parameters; lossSlope stays 0 until more games exist.
+   * Least-squares fit to 14 chess.com review screenshots (7 games, ratings 478–3452,
+   * chess.com's own accuracy as input): mean abs error 86, max 200, leave-one-out 105.
+   * Adding opponent rating or the result did not help (calibration/RESULTS.md).
    */
   gameRating: {
-    accuracySlope: 161 / 11,
-    accuracyPivot: 91.6 - 743 / (161 / 11),
+    ratingWeight: 0.694,
+    accuracySlope: 38.84,
+    accuracyPivot: 63.27,
     lossSlope: 0,
     lossPivot: 0.05,
     min: 100,
-    max: 3200,
+    max: 3500,
     roundTo: 50,
   },
 
@@ -123,6 +141,8 @@ export const SCORING_CONFIG = {
     brilliantCandidateMaxLoss: 0.06,
     /** Candidate Miss: opponent's previous move lost at least this. */
     missCandidateOpponentLoss: 0.07,
+    /** Candidate Miss: expected points before my move at least this (kept at the old miss.winningAvailable − 0.1). */
+    missCandidateMinExpected: 0.6,
   },
 };
 

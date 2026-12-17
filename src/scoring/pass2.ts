@@ -31,7 +31,7 @@ export function selectPass2(game: ParsedGame, positions: (PositionEval | undefin
     if (!pick && !f.isEngineBest) pick = bounds.some((b) => Math.abs(f.expectedLoss - b) <= p2.boundaryMargin * b);
     if (!pick && f.isEngineBest && f.alternativeExpected !== undefined) pick = f.bestExpected - f.alternativeExpected >= p2.greatCandidateGap;
     if (!pick && !f.isEngineBest && prevLoss !== undefined && prevLoss >= p2.missCandidateOpponentLoss) {
-      pick = f.expectedBefore >= cfg.miss.winningAvailable - 0.1;
+      pick = f.expectedBefore >= p2.missCandidateMinExpected;
     }
     if (!pick && f.expectedLoss <= p2.brilliantCandidateMaxLoss && f.expectedAfter >= cfg.brilliant.minExpectedAfterGenerous - 0.1) {
       pick = sacrificeInfo(move.fenBefore, move.uci, cfg).isSacrifice;
