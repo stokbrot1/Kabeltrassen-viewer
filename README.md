@@ -111,6 +111,5 @@ npm run build      # production build into dist/
   served next to the engine at `/engine/Copying.txt`. Source code:
   https://github.com/nmrugg/stockfish.js and https://github.com/official-stockfish/Stockfish.
 - Puzzles: a selection of about 150,000 from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), see [`licenses/lichess-puzzles.md`](licenses/lichess-puzzles.md). Rebuild with `npx tsx scripts/build-puzzles.ts <lichess_db_puzzle.csv.zst>` (output is committed).
-- Chess pieces: the "california" set by Jerry S. (CC BY-NC-SA 4.0), unmodified, see [`licenses/pieces-california.md`](licenses/pieces-california.md).
 - [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause), [react-chessboard](https://github.com/Clariity/react-chessboard) (MIT).
 - This app is not affiliated with chess.com. It uses only chess.com's public API.
