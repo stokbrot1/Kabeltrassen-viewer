@@ -118,7 +118,7 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 
 ## Next: training (planned)
 
-`PLAN-TRAINING.md` plans stages 7 (puzzles), 8 (opening trainer) and 9 ("Your focus", proposal).
+`PLAN-TRAINING.md` plans stages 7 (rated puzzles) and 8 (learning new openings). Insights: not now.
 Not started: wait until the user says which stages to build.
 
 ## Feedback round (Dec 17)

@@ -1,8 +1,13 @@
-# Plan: training (stages 7–9)
+# Plan: training (stages 7–8)
 
-Status: **planned, not started.** The user asked for an opening trainer and puzzles (Dec 17), and
-asked for one more feature that chess.com sells and that helps players improve. Build nothing
-until the user says which stages to start.
+Status: **planned, not started.** Revised Dec 17 after the user's answer:
+
+- Puzzles are **general rated puzzles with a puzzle rating, like chess.com**, and there must
+  always be new ones.
+- The opening trainer is mainly for **learning new openings**.
+- No Insights for now.
+
+Build nothing until the user says to start.
 
 The user's top priority: **the app stays clear and minimal.** Every rule below follows from that.
 
@@ -10,197 +15,185 @@ The user's top priority: **the app stays clear and minimal.** Every rule below f
 
 - **One new entry point.** A "Train" button in the app header (icon + short word), next to the
   account picture. No tab bar, no new menu.
-- **The Train screen has at most three tiles**: Puzzles, Openings, and (stage 9) "Your focus".
-  Each tile shows one number: how many items are due today. One tap starts training.
-- **Train from the user's own games first.** No content the user did not play is needed to start;
-  the general puzzle pack is a fallback when nothing is due.
-- **Trainer screens reuse the review screen's parts**: `ReviewBoard`, the move card, the
-  bottom button row, sounds and label icons. No new visual language.
-- **No settings.** Difficulty, schedule and repertoire are derived automatically. The only
-  controls: "Skip", "Show solution", "Next".
-- **No streaks, badges, leaderboards, timers or notifications.**
-- **Everything stays on the device** (IndexedDB), like games and reports. No backend.
-- Max taps from app open to the first puzzle: 2.
+- **The Train screen has two tiles**: Puzzles (shows my puzzle rating) and Openings (shows the
+  opening I am learning and its progress, e.g. "Italian Game · 14/30"). One tap starts.
+- **Trainer screens reuse the review screen's parts**: `ReviewBoard`, the move card, the bottom
+  button row, sounds and label icons. No new visual language.
+- **No settings.** No streaks, badges, leaderboards, timers or notifications.
+- **Everything stays on the device** (IndexedDB) or is a static file. No backend.
+- Taps from app open to the first puzzle: 2.
 
-## Spaced repetition (shared by stages 7 and 8)
+## Stage 7: Rated puzzles
 
-One small module, `src/train/schedule.ts`, used by both trainers. Leitner boxes:
+### Puzzle data
+
+- Source: the Lichess puzzle database (`database.lichess.org/lichess_db_puzzle.csv.zst`,
+  **CC0**, about 5 million puzzles with Glicko-2 ratings and themes). Keep a licence note in
+  `licenses/lichess-puzzles.md` and mention it in the README.
+- Build-time script `scripts/build-puzzles.ts` (run by the lead, **output committed**, not run
+  in the Cloudflare build):
+  - Filter: popularity ≥ 85, plays ≥ 300, rating deviation ≤ 90, no puzzles longer than
+    8 plies.
+  - Keep about **150,000 puzzles**, rating 400–2800, more of them where club players are
+    (600–1800). At 50 puzzles a day that lasts over 8 years: "always new ones".
+  - Split into **rating buckets of 50 points**, each bucket into **chunk files of 500 puzzles**:
+    `public/puzzles/<bucket>/<n>.json` plus `public/puzzles/index.json` (chunk counts per
+    bucket). One puzzle ≈ 110 bytes, one chunk ≈ 55 KB raw / ≈ 20 KB compressed, all ≈ 300
+    files and ≈ 16 MB (Cloudflare limits: 20,000 files, 25 MiB per file; fine).
+  - Compact row: `[id, fen, moves (UCI, space-separated), rating, themes (short codes)]`.
+- The service worker does **not** precache puzzles. The app fetches one chunk at a time when
+  needed, keeps it in IndexedDB, and fetches the next chunk while the user is still on the
+  current one, so puzzles keep working offline for a while.
+- This session's network does not allow `database.lichess.org`. When stage 7 starts, the lead
+  proposes adding that host with `update_environment` (the user approves one prompt). Never ask
+  the user to download anything.
+
+### Puzzle rules (as Lichess defines its puzzles)
+
+- The puzzle FEN is the position **before the opponent's move**. The first move in `moves` is
+  played automatically (animated), then the user must find each of their moves; the
+  opponent's replies are played automatically.
+- A wrong move fails the puzzle. On the last move, any checkmate counts as correct.
+- After a fail: the board shows the right move as an arrow. "Retry" lets the user play it
+  out (unrated), "Next" goes on.
+
+### Puzzle rating (like chess.com)
+
+- **Glicko-2**, the same system the puzzle ratings use, so my rating and puzzle ratings are on
+  one scale. Start: 1000, RD 350 (moves fast in the first ~20 puzzles), then RD floor 60.
+  Pure functions in `src/train/glicko.ts`, `now` injected, unit-tested against published
+  Glicko-2 examples.
+- **First attempt counts.** Solved → win, failed or "Show solution" → loss. Retries are unrated.
+- **Next puzzle:** a not-yet-seen puzzle from the bucket nearest to my rating, randomly
+  ±100 around it, so it feels varied. Seen puzzle ids are stored (a compact set per chunk).
+- After each puzzle the card shows the rating and the change, coloured: `1043 +9` / `1031 −12`.
+- Below the puzzle card one small line: the puzzle's theme in plain words ("Fork",
+  "Mate in 2"). Theme names are our own short list, mapped from the Lichess theme codes.
+- No puzzle history screen, no charts. The Puzzles tile shows the rating only.
+
+### Screen
+
+Train → Puzzles: a line above the board ("White to move" / "Black to move"), the board from the
+side to move, then after the attempt the card with ✓ or ✗, rating change and theme. Bottom
+row: `Show solution · Next` while solving, `Retry · Next` after a fail, `Next` after a solve.
+
+## Stage 8: Learn new openings
+
+### Opening data
+
+- Source: `lichess-org/chess-openings` (**CC0**, already used for Book moves). The raw TSV
+  files have about 3,500 named lines with their moves.
+- A curated catalogue `src/train/openings/catalogue.ts` (our own text) of about **24 openings
+  for club players**, half for White, half for Black, for example:
+  - White: Italian Game, Ruy Lopez, Scotch, Vienna, London System, Queen's Gambit, English,
+    Catalan (lite).
+  - Black vs 1.e4: Caro-Kann, French, Scandinavian, Sicilian (Accelerated Dragon or
+    Alapin-proof setup), 1…e5 main lines.
+  - Black vs 1.d4: Queen's Gambit Declined, Slav, King's Indian, Dutch; vs 1.c4/1.Nf3: one
+    simple setup.
+  Each entry: name, colour, the TSV name prefix(es) it covers, a one-sentence **idea** in plain
+  words ("Fight for the centre with …c6 and …d5; solid and easy to play") and 2–3 key ideas
+  shown once while learning.
+- Build-time script `scripts/build-opening-trees.ts`: for each catalogue entry, merge its TSV
+  lines into a move tree up to 14 plies (16 for very short openings). **Every move of "my"
+  side is checked with Stockfish** (node engine, same settings as the app): if it loses more
+  than 0.05 expected points against the engine's best, the line is cut there and logged.
+  Opponent branches = the variations in the TSV, weighted with the main line first. Output
+  `public/openings/<id>.json`, committed.
+
+### Learning flow (the Chessable / chess.com Lessons idea, minimal)
+
+1. **Choose:** Train → Openings shows the openings in two short groups (White, Black), each with
+   name and the first moves. Openings I already play (seen in my games) carry a small "You play
+   this" mark. One tap chooses; it becomes the current opening on the tile.
+2. **Learn:** a new line is shown move by move. The board plays both sides, the card shows the
+   move, the variation name when it changes, and the idea sentence at the start. Then the user
+   plays the line once themselves with hints (arrow after a wrong move).
+3. **Practise:** spaced repetition per position (below). The trainer starts at the root,
+   plays the opponent's moves (choosing branches that contain due positions), and I play mine.
+   Wrong move: the piece goes back, the right move shows as an arrow, that position resets.
+4. **Progress:** "14/30" = positions in box ≥ 2 out of all my positions in that opening. The
+   order is fixed: main line first, then side branches, max 3 new lines per day so the
+   schedule stays small.
+
+### Spaced repetition
+
+`src/train/schedule.ts`, Leitner boxes, pure functions, `now` injected:
 
 | Box | Due again after |
 |---|---|
-| 0 | same session (re-asked after 3 other items) |
+| 0 | same session (re-asked after 3 other positions) |
 | 1 | 1 day |
 | 2 | 3 days |
 | 3 | 7 days |
 | 4 | 21 days |
 | 5 | 60 days, then stays |
 
-- Solved on the first try → box + 1. Wrong or "Show solution" → box 0.
-- "Due today" = `dueAt <= end of today (local time)`.
-- Pure functions, `now` injected, fully unit-tested.
-
-## Stage 7: Puzzles
-
-### 7a. My mistakes (the core)
-
-A puzzle is made from every reviewed position where **I** (one of my accounts) played a move
-labelled Mistake, Miss or Blunder, **and** the best move is clearly the only good move:
-
-- Line 1 and line 2 of the stored MultiPV-2 search differ by at least
-  `PUZZLE_UNIQUE_GAP` (start: 0.15 expected points, from White's perspective converted to the
-  mover's). Thresholds go in `src/scoring/config.ts`.
-- Skip positions where line 1 is only a small edge (`expectedAfterBest` < 0.6 for the mover)
-  unless the played move threw away a winning position (`expectedBefore` ≥ 0.75).
-- Solution = the first move of line 1. Accept any move whose expected points are within 0.03 of
-  line 1 (so two equally winning moves both count).
-- Follow-up: if line 1's reply is forced (only one legal reply, or line 1 is mate in ≤ 3), the
-  opponent's reply is played automatically and the next move is asked too, up to 3 of my moves.
-- The puzzle text after solving reuses `explainMove` ("Nxe5 wins a pawn because …") and shows
-  "From your game vs <opponent>, <date>" with one tap to open that game's review at that move.
-
-Puzzles are created when a report is complete (pass 2 finished), from data already stored.
-No new engine work is needed for reviewed games.
-
-**More puzzles from unreviewed games:** when the Train screen is open, and fewer than 10 puzzles
-are due, analyse the most recent unreviewed games of my accounts in the background (pool,
-lowest priority, cancelled when leaving the screen). Each finished game becomes a normal
-reviewed game too.
-
-### 7b. Puzzle pack (fallback)
-
-- Source: the Lichess puzzle database (`database.lichess.org`, **CC0**). Keep its licence note
-  in `licenses/` and the README.
-- Build-time script `scripts/build-puzzles.ts` picks about 3,000 puzzles: rating 500–2200,
-  popularity ≥ 80, at least 1,000 plays, spread evenly over rating bands and themes. Output a
-  compact JSON (`public/puzzles/pack.json`, FEN + UCI moves + rating + one theme), lazy-loaded
-  only when the pack is first used and cached by the service worker.
-- This session's network does not allow `database.lichess.org`. When stage 7 starts, the lead
-  proposes adding that host with `update_environment` (the user approves a prompt). Never ask the
-  user to download anything.
-- My puzzle rating: simple Elo (K = 32 for the first 30 puzzles, then 16), starting at my
-  highest chess.com rapid/blitz rating. The pack serves puzzles within ±150 of it.
-- Pack puzzles are not scheduled; missed ones are added to the schedule like my own.
+Right on the first try → box + 1. Wrong or "Show move" → box 0.
 
 ### Screen
 
-Train → Puzzles: the board from the side to move, one line above it ("Find the best move for
-White" / "Your move was ?? — find better"), the move card after solving, bottom row
-`Show solution · Next`. Order: due "my mistakes" first, then pack puzzles.
+Train → Openings: opening name and progress above the board, the board from my side, the
+move card, bottom row `Show move · Next line`. A small "Change" link next to the opening name
+goes back to the list.
 
-## Stage 8: Opening trainer
+## Later, not planned now
 
-### Repertoire (derived, never edited)
-
-For each colour, from all my games (no analysis needed for this step):
-
-- Build a tree of positions (EPD keys, like `src/scoring/book.ts`) up to ply 16, counting how
-  often each move was played by me and by opponents.
-- **My move** in a position = the move I played most often there, if played at least twice.
-- **Correction:** if my move there was labelled Inaccuracy, Mistake, Miss or Blunder in any
-  reviewed game, the move to learn is the engine's best move from that report (or the most
-  common book move from `openings.json` if the position is book). The card says once:
-  "You usually play h3 here. Better: Nf3 — …".
-- **Opponent moves** = the replies my opponents actually played, at least twice.
-- A line ends when I left book, at ply 16, or when no opponent reply was seen twice.
-
-### Drill
-
-- The trainer plays the opponent's moves (weighted by how often they were played), I play mine.
-- Each of my positions is one scheduled item (shared Leitner schedule). A line is drilled from
-  the start until the first due position, so the context is always there.
-- Wrong move: the piece goes back, the correct move is shown as an arrow, the item drops to
-  box 0. Book moves show the opening name (already in `openings.json`).
-
-### Screen
-
-Train → Openings: two small chips "White · Black" at the top (the only control), the board,
-the opening name above it, bottom row `Show move · Next line`.
-
-## Stage 9 (proposal): "Your focus" — the paid feature worth having
-
-chess.com sells **Insights** (where you lose games) together with unlimited reviews and puzzles.
-Unlimited reviews are done; stages 7–8 cover puzzles and openings. What is still missing for
-improving is knowing **what to work on**. A statistics dashboard is against the spec and against
-"minimal", so this is the small version:
-
-- One tile on the Train screen with **at most three findings**, each one sentence, each with
-  one button that starts the matching training. Examples:
-  - "Most of your blunders happen with under 30 s on the clock." → no button (advice only)
-  - "You lose 64 % of games after 1.e4 c5 as White." → drills that line in the opening trainer
-  - "You often miss forks." → puzzles with the theme *fork* (pack) and my missed forks
-- Findings come from reviewed games only, need at least 20 reviewed games, and are recomputed
-  when a report completes. Each finding needs a minimum sample (thresholds in config) so no
-  sentence is built on 3 games.
-- Candidate findings (pure functions, unit-tested): phase of blunders (opening/middlegame/
-  endgame by ply and material), time trouble (clock data), opening results per line, missed
-  tactics by motif (simple detectors: fork, pin, hanging piece, back rank, using chess.js),
-  accuracy when ahead vs. behind ("You let winning positions slip").
-
-The user decides whether stage 9 is built.
+- Insights ("what to work on"), puzzles from my own mistakes, linking my games' Book moves to
+  the learned openings. The user decides later.
 
 ## Spec changes (lead does them when a stage starts)
 
-- `SPEC.md` rules: "no puzzles" becomes "puzzles and the opening trainer only as in
+- `SPEC.md` rules: "no puzzles" becomes "rated puzzles and the opening trainer only as in
   PLAN-TRAINING.md". "No statistics dashboard" stays.
-- `CLAUDE.md` "Rules": same change; add `src/train/` to the layout.
+- `CLAUDE.md` "Rules": same change; add `src/train/`, `public/puzzles/`, `public/openings/` to
+  the layout; note that puzzle and opening data are generated by scripts and committed.
 
 ## Build with Sonnet subagents
 
-The lead (this session's model) writes the shared types and the schedule, then hands out
-exactly scoped work. Subagents run with `model: "sonnet"`. Rules:
+The lead (this session) writes the shared types and the storage, then hands out exactly scoped
+work. Subagents run with `model: "sonnet"`. Rules:
 
-1. **Lead first, alone:** add `src/train/types.ts` (types below), `src/train/schedule.ts` + tests,
-   the repo additions (new IndexedDB stores `puzzles`, `trainItems`, `trainMeta`, with a version
-   bump and a migration test), the Train button and an empty Train screen with tiles. Commit.
-   Everyone builds against this commit.
+1. **Lead first, alone:** `src/train/types.ts` (below), new IndexedDB stores `puzzleChunks`,
+   `puzzleState`, `openingState` (version bump + migration test), the Train button and an empty
+   Train screen with two tiles. Commit. Everyone builds against this commit.
 2. **One file set per agent; no two agents touch the same file.** The lead merges.
 3. **Every brief contains:** goal, files it may create or change (exhaustive list), files it must
    read, the types it builds on, the tests it must add and pass, the commands to run
    (`npm test`, `npx tsc --noEmit`, the relevant Playwright file with `--project=phone-375`),
    and "Do not change shared types; ask the lead in your final report instead."
 4. **The lead checks by running**, not by reading summaries: tests, build, screenshots at 375 px
-   and desktop, and plays at least 5 puzzles / 2 opening lines in the browser.
+   and desktop, and plays at least 10 puzzles and 2 opening lines in the browser.
 5. Each stage ends like every stage: PROGRESS.md, push, PR update, under 10 lines to the user.
 
-### Shared types (stage 7 start)
+### Shared types
 
 ```ts
 // src/train/types.ts
-export type TrainKind = 'mistake' | 'pack' | 'opening';
-export interface Schedule { box: 0 | 1 | 2 | 3 | 4 | 5; dueAt: number; seen: number; lastResult?: 'ok' | 'fail' }
-export interface Puzzle {
-  id: string;                 // `${gameId}#${ply}` or `pack:${lichessId}`
-  kind: 'mistake' | 'pack';
-  fen: string;                // position before my move
-  solution: string[];         // UCI, my moves and forced replies alternating
-  accept?: string[][];        // per my move: extra UCI moves that also count
-  rating?: number;            // pack only
-  theme?: string;             // pack only
-  source?: { gameId: string; ply: number; playedSan: string; label: Label };
-  schedule: Schedule;
-}
-export interface OpeningItem {
-  id: string;                 // `${color}:${epdKey}`
-  color: Color;
-  line: string[];             // UCI from the start position to this position
-  answer: string;             // UCI to learn
-  usual?: string;             // what I usually play, when it differs
-  openingName?: string;
-  schedule: Schedule;
-}
+/** One puzzle as stored in a chunk file. */
+export interface PuzzleRow { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
+export interface PuzzleIndex { bucketSize: 50; buckets: Record<number, number> } // bucket start → chunk count
+export interface Glicko { rating: number; rd: number; vol: number; updatedAt: number }
+export interface PuzzleState { me: Glicko; seen: Record<string, string[]>; played: number } // chunk key → seen ids
+export interface PuzzleOutcome { puzzle: PuzzleRow; solved: boolean; before: number; after: number }
+
+export interface Schedule { box: 0 | 1 | 2 | 3 | 4 | 5; dueAt: number; seen: number }
+export interface OpeningNode { uci: string; san: string; name?: string; children: OpeningNode[] }
+export interface OpeningTree { id: string; name: string; color: Color; idea: string; keyIdeas: string[]; root: OpeningNode[] }
+export interface OpeningState { current?: string; positions: Record<string, Schedule>; learnedLines: Record<string, number> }
 ```
 
 ### Agent split
 
 | Stage | Agent (sonnet) | Owns | Tests |
 |---|---|---|---|
-| 7 | **PuzzleGen** | `src/train/puzzleGen.ts`, `src/train/rating.ts` + tests | unit tests on the reference report: puzzle count, uniqueness gap, forced follow-ups, accepted alternatives |
-| 7 | **PuzzlePack** | `scripts/build-puzzles.ts`, `src/train/pack.ts`, `licenses/lichess-puzzles.md` + tests | script output size < 400 KB, rating spread, loader caches |
-| 7 | **PuzzleUI** | `src/ui/train/PuzzleScreen.tsx`, `src/ui/train/TrainScreen.tsx`, CSS block `/* train */` in `styles.css`, `e2e/puzzles.spec.ts` | e2e: solve, fail, show solution, open source game; fits 375 px |
-| 8 | **Repertoire** | `src/train/repertoire.ts` + tests | tree from fixture games, corrections from reports, min-count rules |
-| 8 | **OpeningUI** | `src/ui/train/OpeningScreen.tsx`, CSS block `/* openings */`, `e2e/openings.spec.ts` | e2e: play a line, wrong move resets, colour chips |
-| 9 | **Insights** | `src/train/insights.ts`, `src/train/motifs.ts` + tests | each finding with fixture data, minimum samples respected |
+| 7 | **PuzzleData** | `scripts/build-puzzles.ts`, `src/train/puzzleSource.ts` (index, chunk fetch + IDB cache, prefetch, pick next unseen), `licenses/lichess-puzzles.md` | script on a 2,000-row sample CSV fixture: filters, buckets, chunk sizes; picker never repeats, stays near rating |
+| 7 | **Rating** | `src/train/glicko.ts`, `src/train/puzzleRules.ts` (auto first move, solution check, any-mate rule) | Glicko-2 reference examples; rules on 10 fixture puzzles |
+| 7 | **PuzzleUI** | `src/ui/train/PuzzleScreen.tsx`, `src/ui/train/TrainScreen.tsx`, CSS block `/* train */` in `styles.css`, `e2e/puzzles.spec.ts` (with fixture chunks) | e2e: solve, fail, retry, show solution, rating change shown; fits 375 px |
+| 8 | **OpeningData** | `src/train/openings/catalogue.ts`, `scripts/build-opening-trees.ts`, `src/train/openingTree.ts` | trees built from TSV fixtures; engine check cuts bad lines; "you play this" detection |
+| 8 | **Schedule** | `src/train/schedule.ts`, `src/train/openingDrill.ts` (line order, due positions, 3 new lines per day) | box moves, due today, branch choice |
+| 8 | **OpeningUI** | `src/ui/train/OpeningScreen.tsx`, `src/ui/train/OpeningList.tsx`, CSS block `/* openings */`, `e2e/openings.spec.ts` | e2e: choose, learn a line, practise, wrong move resets; fits 375 px |
 | each | **Reviewer** | none (read-only), report only | tries to break the stage against this plan |
 
-The lead wires everything together: the core/library hooks, the scheduler calls when a report
-completes, the background analysis on the Train screen, and the final checks.
+The lead runs the two data scripts (they need the network and the engine), commits their
+output, wires everything into the app, and does the final checks.
