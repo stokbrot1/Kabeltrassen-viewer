@@ -31,7 +31,12 @@ export interface ApiClient {
   monthly(username: string, year: number, month: number): Promise<ApiResult<ChessComMonthlyGames>>;
   profile(username: string): Promise<ApiResult<ChessComProfile>>;
   stats(username: string): Promise<ApiResult<ChessComStats>>;
+  /** Monthly archive URLs of a player (documented `/games/archives`). Optional. */
+  archives?(username: string): Promise<ApiResult<{ archives: string[] }>>;
 }
+
+/** Months searched for a shared link of other players, newest first. */
+const PLAYER_SEARCH_MONTHS = 8;
 
 export interface CoreDeps {
   repo: Repo;
@@ -87,6 +92,7 @@ export class LibraryCore {
   private online = true;
   private incoming: Incoming | null = null;
   private waitingLink: GameLink | null = null;
+  private searchedDeep = false;
   private interacting = false;
   private pinnedId: string | null = null;
   private lastSync: Record<string, number> = {};
@@ -605,8 +611,9 @@ export class LibraryCore {
     const found = this.findLink(link);
     if (found && typeof found === 'object') return this.setIncoming({ kind: 'game', game: found });
     if (found) return this.setIncoming({ kind: 'unusable', reason: found });
-    if (this.accounts.length === 0) return this.setIncoming({ kind: 'need-account', url: link.url });
+    if (this.accounts.length === 0 && !link.players?.length) return this.setIncoming({ kind: 'need-account', url: link.url });
     this.waitingLink = link;
+    this.searchedDeep = false;
     this.setIncoming({ kind: 'waiting', url: link.url });
     this.scheduleWaiting(0);
   }
@@ -631,10 +638,73 @@ export class LibraryCore {
           if (!this.waitingLink) return;
           await this.syncAccount(a, true);
         }
+        const link = this.waitingLink;
+        if (link?.players?.length && this.incoming?.kind === 'waiting') await this.searchPlayers(link);
       }).then(() => {
         if (this.waitingLink && this.incoming?.kind === 'waiting' && !this.disposed) this.scheduleWaiting(WAIT_INTERVAL);
       });
     }, delay);
+  }
+
+  /**
+   * A shared link of a game that is not in the saved accounts (someone else's game, or an older one):
+   * looks through the archives of the players named in the share text, one request at a time.
+   * The first search goes back up to {@link PLAYER_SEARCH_MONTHS} months; later ticks only check the
+   * current month (the game may not be published yet).
+   */
+  private async searchPlayers(link: GameLink): Promise<void> {
+    const deep = !this.searchedDeep;
+    this.searchedDeep = true;
+    const d = new Date(this.now());
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + 1;
+    for (const raw of link.players ?? []) {
+      const user = normaliseUsername(raw);
+      if (!user) continue;
+      const months: Array<{ y: number; m: number }> = [{ y, m }];
+      if (deep) {
+        months.push(m === 1 ? { y: y - 1, m: 12 } : { y, m: m - 1 });
+      }
+      let first = true;
+      let notFound = false;
+      const tryMonth = async (mo: { y: number; m: number }): Promise<boolean> => {
+        if (this.waitingLink !== link || this.disposed) return true;
+        const r = await this.call(() => this.api.monthly(user, mo.y, mo.m), !deep);
+        if (!r.ok) {
+          if (first && r.error === 'not-found') notFound = true;
+          first = false;
+          return false;
+        }
+        first = false;
+        const games = Array.isArray(r.data?.games) ? r.data.games : [];
+        const g = games.find((x) => x.url && linkMatchesUrl(link, x.url));
+        if (!g) return false;
+        const conv = apiGameToRecord(g, this.accounts.map((a) => a.id));
+        if (conv.ok) await this.apply([conv.record], new Map());
+        else this.skipped.set(g.url, conv.skip);
+        this.emit();
+        this.checkWaiting();
+        return true;
+      };
+      for (const mo of months) {
+        if (await tryMonth(mo)) return;
+        if (notFound) break;
+      }
+      if (notFound) continue; // wrong name: try the other player
+      if (deep && this.api.archives) {
+        const a = await this.call(() => this.api.archives!(user), false);
+        const seen = new Set(months.map((x) => x.y * 100 + x.m));
+        const older = (a.ok && Array.isArray(a.data?.archives) ? a.data.archives : [])
+          .map((u) => /\/(\d{4})\/(\d{2})\/?$/.exec(u))
+          .filter((x): x is RegExpExecArray => !!x)
+          .map((x) => ({ y: Number(x[1]), m: Number(x[2]) }))
+          .filter((x) => !seen.has(x.y * 100 + x.m))
+          .sort((p, q) => q.y * 100 + q.m - (p.y * 100 + p.m))
+          .slice(0, PLAYER_SEARCH_MONTHS - months.length);
+        for (const mo of older) if (await tryMonth(mo)) return;
+      }
+      return; // the player exists: the game is not published yet (or too old)
+    }
   }
 
   private stopWaiting(): void {

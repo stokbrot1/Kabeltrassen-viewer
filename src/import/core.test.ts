@@ -20,6 +20,8 @@ const fail = (error: 'not-found' | 'rate-limited' | 'server' | 'offline'): ApiRe
 class FakeApi {
   months = new Map<string, ChessComApiGame[] | (() => ApiResult<ChessComMonthlyGames>)>();
   profiles = new Map<string, ChessComProfile>();
+  archiveList = new Map<string, string[]>();
+  missing = new Set<string>();
   stats = new Map<string, ChessComStats>();
   calls: Array<{ url: string; at: number }> = [];
   inFlight = 0;
@@ -36,6 +38,7 @@ class FakeApi {
   monthly(u: string, y: number, m: number) {
     const key = `${u.toLowerCase()}/${y}/${String(m).padStart(2, '0')}`;
     return this.track(key, () => {
+      if (this.missing.has(u.toLowerCase())) return fail('not-found');
       const v = this.months.get(key);
       if (typeof v === 'function') return v();
       return ok({ games: v ?? [] });
@@ -47,12 +50,18 @@ class FakeApi {
       return p ? ok(p) : fail('not-found');
     });
   }
+  archives(u: string) {
+    return this.track(`archives/${u.toLowerCase()}`, () => {
+      const a = this.archiveList.get(u.toLowerCase());
+      return a ? ok({ archives: a }) : fail('not-found');
+    });
+  }
   stats_(u: string) {
     return this.stats.get(u.toLowerCase()) ?? {};
   }
 }
 function client(api: FakeApi): ApiClient {
-  return { monthly: (u, y, m) => api.monthly(u, y, m), profile: (u) => api.profile(u), stats: async (u) => ok(api.stats_(u)) };
+  return { monthly: (u, y, m) => api.monthly(u, y, m), profile: (u) => api.profile(u), stats: async (u) => ok(api.stats_(u)), archives: (u) => api.archives(u) };
 }
 
 const acc = (id: string, username = id, addedAt = 1): Account => ({ id, username, addedAt });
@@ -344,6 +353,43 @@ describe('links', () => {
     api.calls = [];
     await vi.advanceTimersByTimeAsync(WAIT_INTERVAL * 3);
     expect(api.calls).toHaveLength(0);
+  });
+
+  it('finds a shared game of other players through the names in the share text', async () => {
+    const SHARE = 'Check out this #chess game: Check out this #chess game: Julian_nds vs PapaSantiSuk - https://www.chess.com/live/game/189807658856';
+    const theirs = game(189807658856, 'Julian_nds', 'PapaSantiSuk', REFERENCE_END_TIME);
+    api.months.set('julian_nds/2026/12', [theirs]);
+    await setup([acc('stokbrot')]);
+    await core.openText(SHARE);
+    await flush();
+    expect(snap().incoming).toMatchObject({ kind: 'game', game: { id: 'https://www.chess.com/game/live/189807658856' } });
+    expect(api.maxInFlight).toBe(1);
+  });
+
+  it('searches older months from the archive list, and the second player if the first is unknown', async () => {
+    const SHARE = 'Ghost_x vs Julian_nds - https://www.chess.com/game/live/42424242';
+    api.missing.add('ghost_x');
+    api.archiveList.set('julian_nds', ['2026/05', '2026/09', '2026/10', '2026/11', '2026/12'].map((m) => `https://api.chess.com/pub/player/julian_nds/games/${m}`));
+    api.months.set('julian_nds/2026/09', [game(42424242, 'Ghost_x', 'Julian_nds', REFERENCE_END_TIME)]);
+    await setup();
+    await core.openText(SHARE);
+    expect(snap().incoming?.kind).not.toBe('need-account');
+    await flush();
+    expect(snap().incoming).toMatchObject({ kind: 'game', game: { id: 'https://www.chess.com/game/live/42424242' } });
+    const urls = api.calls.map((c) => c.url);
+    expect(urls).toEqual(['ghost_x/2026/12', 'julian_nds/2026/12', 'julian_nds/2026/11', 'archives/julian_nds', 'julian_nds/2026/10', 'julian_nds/2026/09']);
+  });
+
+  it('keeps checking the current month of the players while a shared game is unpublished', async () => {
+    await setup();
+    await core.openText('Julian_nds vs PapaSantiSuk - https://www.chess.com/game/live/777');
+    await flush();
+    expect(snap().incoming?.kind).toBe('waiting');
+    api.months.set('julian_nds/2026/12', [game(777, 'Julian_nds', 'PapaSantiSuk', REFERENCE_END_TIME)]);
+    api.calls = [];
+    await vi.advanceTimersByTimeAsync(WAIT_INTERVAL);
+    expect(api.calls.map((c) => c.url)).toEqual(['julian_nds/2026/12']);
+    expect(snap().incoming).toMatchObject({ kind: 'game', game: { id: 'https://www.chess.com/game/live/777' } });
   });
 
   it('says when a linked game is a variant', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkMatchesUrl, parseGameLink } from './links';
+import { linkMatchesUrl, parseGameLink, parsePlayers } from './links';
 
 describe('parseGameLink', () => {
   const cases: Array<[string, string, 'live' | 'daily' | undefined]> = [
@@ -39,5 +39,12 @@ describe('parseGameLink', () => {
     expect(linkMatchesUrl(l, 'https://www.chess.com/game/daily/100000000001')).toBe(false);
     expect(linkMatchesUrl(l, 'https://www.chess.com/game/live/100000000002')).toBe(false);
     expect(linkMatchesUrl(parseGameLink('https://www.chess.com/game/100000000001')!, 'https://www.chess.com/game/live/100000000001')).toBe(true);
+  });
+});
+
+describe('parsePlayers', () => {
+  it('reads both names from chess.com share text', () => {
+    expect(parsePlayers('Check out this #chess game: Check out this #chess game: Julian_nds vs PapaSantiSuk - https://www.chess.com/live/game/189807658856')).toEqual(['Julian_nds', 'PapaSantiSuk']);
+    expect(parsePlayers('https://www.chess.com/game/live/1')).toBeUndefined();
   });
 });

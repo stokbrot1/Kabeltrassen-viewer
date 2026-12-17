@@ -3,7 +3,7 @@
  * first use, fed with focus, visibility and online events. All rules live in `src/import/core.ts`.
  */
 import { useEffect, useSyncExternalStore } from 'react';
-import { fetchMonthly, fetchProfile, fetchStats } from '../api/chesscom';
+import { fetchArchives, fetchMonthly, fetchProfile, fetchStats } from '../api/chesscom';
 import { getRepo } from '../data/repo';
 import { LibraryCore } from '../import/core';
 import { SCORING_VERSION } from '../scoring/buildReport';
@@ -16,7 +16,7 @@ function getCore(): LibraryCore {
   if (!core) {
     core = new LibraryCore({
       repo: getRepo(),
-      api: { monthly: (u, y, m) => fetchMonthly(u, y, m), profile: (u) => fetchProfile(u), stats: (u) => fetchStats(u) },
+      api: { monthly: (u, y, m) => fetchMonthly(u, y, m), profile: (u) => fetchProfile(u), stats: (u) => fetchStats(u), archives: (u) => fetchArchives(u) },
       scoringVersion: SCORING_VERSION,
     });
   }

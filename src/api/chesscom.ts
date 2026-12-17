@@ -87,3 +87,5 @@ export const fetchProfile = (u: string, f?: typeof fetch) => getJson<ChessComPro
 export const fetchStats = (u: string, f?: typeof fetch) => getJson<ChessComStats>(statsUrl(u), f);
 export const fetchMonthly = (u: string, y: number, m: number, f?: typeof fetch) =>
   getJson<ChessComMonthlyGames>(monthlyUrl(u, y, m), f);
+export const fetchArchives = (u: string, f?: typeof fetch) =>
+  getJson<{ archives: string[] }>(`${profileUrl(u)}/games/archives`, f);
