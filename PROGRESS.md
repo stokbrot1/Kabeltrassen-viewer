@@ -169,3 +169,4 @@ tests (extension on the PC, phone after merge), then fix what they report.
 - 9 chess.com review screenshots + 81 extra API games as a holdout (never tuned on). Details and numbers in DECISIONS.md.
 - Accuracy mean abs diff: holdout 6.98 → 4.85 (r 0.87), screenshot games 8.20 → 5.85. Game Rating: ±86 given chess.com's accuracy, ±204 with ours. Label count deviations 212 → 164.
 - Open: low-rated games stay noisy; more screenshots (especially with per-move labels) would help the labels most.
+- Board: a piece that can be taken shows a thin ring when the capturing piece is selected (dots stay for free squares).

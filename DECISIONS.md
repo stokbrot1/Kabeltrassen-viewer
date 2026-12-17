@@ -219,3 +219,7 @@ Small decisions made without asking, newest last. Change any of them freely.
 - Sides rated 1000+ were already at chess.com's own re-review noise (about ±2–3); the error was in sides below 1000. Time class did not help; aggregation (weighted + harmonic mean) kept.
 - Game Rating: `0.694 × rating + 38.84 × (accuracy − 63.27)`, rounded to 50, clamped 100–3500. Least squares on the 14 screenshot points with chess.com's own accuracy: mean abs error 86, max 200, leave-one-out 105. Opponent rating and result did not help. With our accuracy instead of chess.com's the error is 204 (accuracy errors multiply by 39).
 - Labels (9 summaries): a second engine line that ties the first counts as Best; `blunderFrom` 0.2 → 0.3 (chess.com publishes 0.2, but 0.3 fits their actual labels); Miss: winning chance available ≥ 0.6, left ≤ 0.8, loss ≥ 0.05. Sum of |ours − chess.com| over known label counts 212 → 164 (leave-one-game-out 191). Miss 4 → 20 (chess.com 25), Blunder 35 → 21 (21), Best 210 → 245 (248).
+
+## Capture ring (Dec 17)
+- A selected piece shows a dot on free target squares and a thin ring (same colour as the dot, `.rv-ring`) around a piece it can take; en passant gets the ring on the empty target square.
+- Targets are shown after a tap only, not while dragging: setting the selection at drag start re-renders the board mid-drag and brought back the stuck-board bug (the wobble e2e test failed on phone-375 and pixel7).
