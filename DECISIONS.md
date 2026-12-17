@@ -191,3 +191,4 @@ Small decisions made without asking, newest last. Change any of them freely.
 ## Rename: "Brotboard"
 - The app is now **Brotboard** (user's choice). Logo: a pixel-art toast rook with a cat face (48×48 grid, own drawing, `public/icon.svg`, PNGs via `scripts/make-icons.mjs`). Not chess.com art.
 - Only visible names changed. Internal names stay (`kibitz` IndexedDB, `kibitz.*` localStorage keys, `kibitz-*` caches, repo, workers.dev URL, `kibitz-extension.zip`) so nothing stored on the phone is lost and the deployment keeps working.
+- Share sheet label: a web manifest has no separate label for the share target; Android shows the app name. `name` is now "Review in Brotboard" and `short_name` stays "Brotboard" (home screen). Whether the share sheet uses `name` or `short_name` depends on the Android version and could not be tested here.

@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'engine/Copying.txt'],
       manifest: {
-        name: 'Brotboard',
+        name: 'Review in Brotboard',
         short_name: 'Brotboard',
         description: 'Review your chess.com games.',
         start_url: '/',
