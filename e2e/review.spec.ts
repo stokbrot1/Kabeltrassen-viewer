@@ -158,6 +158,13 @@ test('free exploration shows an evaluation, and one tap returns to the game', as
   await page.locator('[data-square="a6"]').click(); // hangs the bishop
   await expect(page.getByTestId('explore-card')).toHaveAttribute('data-label', /^(mistake|blunder)$/, { timeout: 30_000 });
   await expect(page.getByTestId('board-badge')).toHaveAttribute('data-label', /^(mistake|blunder)$/);
+  // A selected piece shows dots on free squares and a ring around a piece it can take.
+  await page.locator('[data-square="b7"]').click();
+  await expect(page.locator('[data-sq="a6"] .rv-ring')).toHaveCount(1);
+  await expect(page.locator('[data-sq="b6"] .rv-dot')).toHaveCount(1);
+  await expect(page.locator('[data-sq="a6"] .rv-dot')).toHaveCount(0);
+  await page.locator('[data-square="b7"]').click();
+  await expect(page.locator('.rv-ring')).toHaveCount(0);
   await page.getByTestId('back-to-game').click();
   await expect(review(page)).toHaveAttribute('data-mode', 'game');
   await expect(review(page)).toHaveAttribute('data-ply', '-1');

@@ -50,12 +50,16 @@ const ARROW_OPTIONS = {
 };
 const ARROW_COLOR = '#f7a23b';
 
-function legalTargets(fen: string, from: string): string[] {
+function legalMoves(fen: string, from: string): { to: string; capture: boolean }[] {
   try {
-    return new Chess(fen).moves({ square: from as Square, verbose: true }).map((m) => m.to);
+    return new Chess(fen).moves({ square: from as Square, verbose: true }).map((m) => ({ to: m.to, capture: !!m.captured }));
   } catch {
     return [];
   }
+}
+
+function legalTargets(fen: string, from: string): string[] {
+  return legalMoves(fen, from).map((m) => m.to);
 }
 
 function toMove(fen: string): 'w' | 'b' {
@@ -115,6 +119,7 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
       for (const n of names) window.removeEventListener(n, end);
     };
   }, []);
+  // Targets are not shown while dragging: a re-render at drag start brings back the lost drag above.
   const onPieceDrag = useCallback(() => {
     dragging.current = true;
   }, []);
@@ -122,7 +127,8 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
     dragging.current = false;
   }, []);
 
-  const targets = useMemo(() => (selected ? legalTargets(fen, selected) : []), [fen, selected]);
+  const moves = useMemo(() => (selected ? legalMoves(fen, selected) : []), [fen, selected]);
+  const targets = useMemo(() => moves.map((m) => m.to), [moves]);
 
   const tryMove = useCallback(
     (from: string, to: string): boolean => {
@@ -167,11 +173,11 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
       // Like a review board: the move's squares take the colour of its label.
       if (isLast && tone === 'normal' && badge && badge.square === lastMove.to) cls.push(`lab-${badge.label}`);
       if (square === selected) cls.push('is-selected');
-      const isTarget = targets.includes(square);
+      const target = moves.find((m) => m.to === square);
       return (
         <div className={cls.join(' ')} data-sq={square}>
           {children}
-          {isTarget && <span className="rv-dot" aria-hidden="true" />}
+          {target && <span className={target.capture ? 'rv-ring' : 'rv-dot'} aria-hidden="true" />}
           {badge && badge.square === square && (
             <span className={badgeClass(square, orientation)} data-testid="board-badge" data-label={badge.label}>
               <LabelIcon label={badge.label} size={24} />
@@ -180,7 +186,7 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
         </div>
       );
     },
-    [lastMove, tone, selected, targets, badge, orientation],
+    [lastMove, tone, selected, moves, badge, orientation],
   );
 
   const arrows = useMemo<Arrow[]>(() => (arrowUci ? [{ startSquare: arrowUci.slice(0, 2), endSquare: arrowUci.slice(2, 4), color: ARROW_COLOR }] : []), [arrowUci]);
