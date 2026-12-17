@@ -5,11 +5,11 @@ import { browserGetJson, browserHas, createPuzzleSource } from '../../train/puzz
 import { loadPuzzleState } from '../../train/puzzleState';
 import { BulbIcon } from '../review/icons';
 import { BackIcon } from '../review/icons';
-import { BookIcon } from '../icons/UiIcons';
+import { ArrowRightIcon, BookIcon } from '../icons/UiIcons';
 
-export type TrainTarget = 'puzzles' | 'openings';
+export type TrainTarget = 'puzzles' | 'openings' | 'board';
 
-/** Two tiles, one number each. Nothing else. */
+/** Two tiles with one number each, and a slim row for the free board. Nothing else. */
 export function TrainScreen({ onBack, onOpen }: { onBack(): void; onOpen(t: TrainTarget): void }) {
   const [rating, setRating] = useState<number | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -45,6 +45,11 @@ export function TrainScreen({ onBack, onOpen }: { onBack(): void; onOpen(t: Trai
           <span className="tr-tile-icon"><BookIcon size={26} /></span>
           <span className="tr-tile-name">Openings</span>
           <span className="tr-tile-value is-text" data-testid="opening-summary">{opening ?? 'Learn one'}</span>
+        </button>
+        <button type="button" className="tr-tile tr-tile-wide" onClick={() => onOpen('board')} data-testid="tile-board">
+          <span className="tr-tile-name">Free board</span>
+          <span className="tr-tile-sub">Play any move, see its label</span>
+          <span className="tr-tile-go"><ArrowRightIcon size={20} /></span>
         </button>
       </div>
     </div>

@@ -223,3 +223,12 @@ Small decisions made without asking, newest last. Change any of them freely.
 ## Capture ring (Dec 17)
 - A selected piece shows a dot on free target squares and a thin ring (same colour as the dot, `.rv-ring`) around a piece it can take; en passant gets the ring on the empty target square.
 - Targets are shown after a tap only, not while dragging: setting the selection at drag start re-renders the board mid-drag and brought back the stuck-board bug (the wobble e2e test failed on phone-375 and pixel7).
+
+## Openings: repeat, traps, free board (Dec 17, 5th)
+- Repeat: when an opening has nothing due and at least one learned line, the detail screen shows "Repeat" instead of "Practise". It plays the learned lines one after another (round-robin, never the same line twice in a row) and saves nothing, so the schedule is not disturbed. First try per position is counted in the result.
+- Traps: a third group "Traps" (9 traps, 13 short lines, our own wording) in `scripts/traps-catalogue.ts`, built by the same `build-opening-trees.ts`. White: Légal, Petrov (Nxe5 Qe7), Caro-Kann smothered mate, Damiano, Queen's Gambit (…b5). Black: Elephant, Lasker, Kieninger, Siberian. Chosen for low-rated games: they happen there and end fast.
+- Trap checks with Stockfish: my moves may lose at most 0.15 expected points (openings: 0.05), because a trap is by design not the safest move; a move that mates is always allowed. Every line must end at ≥ 0.6 expected points for me and the best line of each trap at ≥ 0.8 or mate. Petrov's second line (Qe7 Qxe7) was removed: only 0.56.
+- Traps play exactly like an opening (learn, practise, repeat); every line ends on my move, the punishing one.
+- Free board (`#train/board`, third Train row "Free board"): both sides are mine, every move gets the review label (`labelLine`, explore budget 150k nodes), eval bar, eval chip, the better move as arrow and text when the move was not good. Undo, Reset, Play best, Flip. Not a bot: the engine never replies on its own. Labels use the puzzle rating as the player strength (1500 until known).
+- "Play on" at the end of an opening line opens the free board at that position from my side (`#train/board/<w|b>/<fen>`); a broken position in the address falls back to the start.
+- `src/ui/review/parts.tsx`: `applyUci`, `EvalChip`, `Spinner`, `PHRASE`, `moveNumber` moved out of ReviewScreen so the free board shares them.

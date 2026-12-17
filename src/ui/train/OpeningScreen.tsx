@@ -3,14 +3,15 @@ import { getRepo } from '../../data/repo';
 import { loadIndex, loadTree, type OpeningIndexEntry } from '../../train/openingSource';
 import { dueKeys, freshOpeningState, loadOpeningState, newLeft, OPENING_KEY, progress } from '../../train/openingState';
 import { enumerateLines, myKeys, type Line } from '../../train/openingTree';
+import type { Color } from '../../shared/types';
 import type { OpeningState, OpeningTree } from '../../train/types';
 import { BackIcon } from '../review/icons';
-import { OpeningRun, type RunEntry } from './OpeningRun';
+import { OpeningRun, type RunEntry, type RunMode } from './OpeningRun';
 
-type View = { kind: 'list' } | { kind: 'detail'; id: string } | { kind: 'run'; mode: 'learn' | 'practise'; ids: string[]; key: number };
+type View = { kind: 'list' } | { kind: 'detail'; id: string } | { kind: 'run'; mode: RunMode; ids: string[]; key: number };
 
 /** Opening list → one opening → learn a new line or practise what is due. */
-export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?: () => number }) {
+export function OpeningScreen({ onBack, onPlay, now = Date.now }: { onBack(): void; onPlay?(fen: string, side: Color): void; now?: () => number }) {
   const repo = useMemo(() => getRepo(), []);
   const [index, setIndex] = useState<OpeningIndexEntry[] | null>(null);
   const [error, setError] = useState(false);
@@ -71,7 +72,7 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
     }
   };
 
-  const run = async (mode: 'learn' | 'practise', ids: string[]) => {
+  const run = async (mode: RunMode, ids: string[]) => {
     try {
       const ok = (await Promise.allSettled(ids.map((i) => ensure(i)))).flatMap((r, k) => (r.status === 'fulfilled' ? [ids[k]!] : []));
       if (!ok.length) throw new Error('none');
@@ -100,6 +101,7 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
         entries={entries}
         initial={stRef.current}
         onSave={onSave}
+        onPlay={onPlay}
         now={now}
         onExit={() => setView(view.ids.length === 1 ? { kind: 'detail', id: view.ids[0]! } : { kind: 'list' })}
       />
@@ -140,9 +142,15 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
             <button type="button" className="kz-btn kz-btn-primary rv-action" disabled={allLearned || left <= 0} onClick={() => void run('learn', [id])} data-testid="opening-learn">
               {learnedLines === 0 ? 'Learn this opening' : 'Learn a new line'}
             </button>
-            <button type="button" className="kz-btn kz-btn-quiet rv-action" disabled={due === 0} onClick={() => void run('practise', [id])} data-testid="opening-practise">
-              {due ? `Practise · ${due} due` : 'Practise'}
-            </button>
+            {due > 0 || learnedLines === 0 ? (
+              <button type="button" className="kz-btn kz-btn-quiet rv-action" disabled={due === 0} onClick={() => void run('practise', [id])} data-testid="opening-practise">
+                {due ? `Practise · ${due} due` : 'Practise'}
+              </button>
+            ) : (
+              <button type="button" className="kz-btn kz-btn-quiet rv-action" onClick={() => void run('repeat', [id])} data-testid="opening-repeat">
+                Repeat
+              </button>
+            )}
           </div>
           {!allLearned && left <= 0 && <p className="rv-text rv-muted" data-testid="opening-limit">That is enough new lines for today.</p>}
         </section>
@@ -150,7 +158,8 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
     );
   }
 
-  const group = (color: 'white' | 'black') => (index ?? []).filter((o) => o.color === color);
+  const group = (color: 'white' | 'black') => (index ?? []).filter((o) => o.color === color && !o.trap);
+  const traps = (index ?? []).filter((o) => o.trap);
   const row = (o: OpeningIndexEntry) => {
     const e = trees[o.id];
     const learned = !!e && e.lines.some((l) => (st.learned[o.id] ?? []).includes(l.id));
@@ -159,7 +168,7 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
       <button key={o.id} type="button" className="tr-row" onClick={() => void open(o.id)} data-testid={`opening-row-${o.id}`}>
         <span className="tr-row-main">
           <span className="tr-row-name">{o.name}</span>
-          <span className="tr-row-start">{o.start}</span>
+          <span className="tr-row-start">{o.trap ? `${o.color === 'white' ? 'White' : 'Black'} · ${o.start}` : o.start}</span>
         </span>
         <span className="tr-row-prog">{p ? `${p.learned}/${p.total}` : 'New'}</span>
       </button>
@@ -188,6 +197,12 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
           <div className="tr-rows">{group('white').map(row)}</div>
           <h2 className="tr-group">Play Black</h2>
           <div className="tr-rows">{group('black').map(row)}</div>
+          {traps.length > 0 && (
+            <>
+              <h2 className="tr-group">Traps</h2>
+              <div className="tr-rows">{traps.map(row)}</div>
+            </>
+          )}
         </>
       )}
     </div>

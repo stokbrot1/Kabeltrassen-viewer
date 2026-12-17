@@ -170,3 +170,9 @@ tests (extension on the PC, phone after merge), then fix what they report.
 - Accuracy mean abs diff: holdout 6.98 → 4.85 (r 0.87), screenshot games 8.20 → 5.85. Game Rating: ±86 given chess.com's accuracy, ±204 with ours. Label count deviations 212 → 164.
 - Open: low-rated games stay noisy; more screenshots (especially with per-move labels) would help the labels most.
 - Board: a piece that can be taken shows a thin ring when the capturing piece is selected (dots stay for free squares).
+
+## Openings: repeat, traps, free board (Dec 17, 5th)
+- Learned lines can be played again any time ("Repeat" when nothing is due); nothing greys out for good.
+- New "Traps" group: 9 short trap lines for low-rated games (e.g. Légal, Caro-Kann smothered mate, Elephant, Siberian), each checked with Stockfish.
+- Train → "Free board": play both sides, every move gets a label with eval and the better move. "Play on" after an opening line continues there.
+- Tests: 287 unit, Playwright openings/board/review/puzzles 77 passed on 375 px, Pixel 7 and desktop.

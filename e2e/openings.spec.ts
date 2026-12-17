@@ -77,6 +77,44 @@ test.describe('openings', () => {
     await expect(page.getByTestId('opening-practise')).toContainText('1 due');
   });
 
+  test('repeat: with nothing due a learned line can still be played again', async ({ page }) => {
+    await startItalian(page);
+    await page.getByTestId('opening-skip').click();
+    await playOut(page);
+    await page.getByTestId('opening-done').click();
+    await page.getByTestId('opening-practise').click();
+    await playOut(page);
+    await expect(page.getByTestId('opening-result')).toContainText('All');
+    await page.getByTestId('opening-done').click();
+    // Nothing is due now: the button turns into Repeat instead of going grey.
+    await expect(page.getByTestId('opening-practise')).toHaveCount(0);
+    await page.getByTestId('opening-repeat').click();
+    await expect(run(page)).toHaveAttribute('data-mode', 'repeat');
+    await playOut(page);
+    await expect(page.getByTestId('opening-result')).toContainText('All');
+    await page.getByTestId('opening-next').click();
+    await expect(run(page)).toHaveAttribute('data-phase', 'play');
+  });
+
+  test('traps have their own group and play like an opening, ending in mate', async ({ page }) => {
+    await page.goto('/#train/openings');
+    await expect(page.getByRole('heading', { name: 'Traps' })).toBeVisible();
+    await page.getByTestId('opening-row-trap-caro-nd6').click();
+    await page.getByTestId('opening-learn').click();
+    await page.getByTestId('opening-skip').click();
+    await playOut(page);
+    await expect(page.getByTestId('opening-result')).toBeVisible();
+    // The last move of the line was Nd6#.
+    await expect(run(page)).toHaveAttribute('data-fen', /\/2pN1n2\//);
+    // "Play on" opens the free board at the same position, from White's side.
+    const fen = (await run(page).getAttribute('data-fen'))!;
+    await page.getByTestId('opening-play-on').click();
+    await expect(page.getByTestId('free-board')).toHaveAttribute('data-fen', fen);
+    await expect(page.getByTestId('free-board')).toHaveAttribute('data-orientation', 'white');
+    await page.getByTestId('board-back').click();
+    await expect(page.getByTestId('openings')).toBeVisible();
+  });
+
   test('a tap that wobbles into a tiny drag does not lock the board', async ({ page }, info) => {
     test.skip(!info.project.use.hasTouch, 'touch only');
     await startItalian(page);
