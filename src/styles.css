@@ -470,7 +470,9 @@ footer { margin-top: 20px; text-align: center; }
 @media (min-width: 900px) { .rv.tr { --bs: min(calc(100dvh - 48px - 72px - 40px), calc(100vw - 420px - 48px - 28px), 820px); } }
 @media (orientation: landscape) and (max-height: 620px) and (max-width: 899px) { .rv.tr { --bs: calc(100dvh - 46px - 64px - 12px); } }
 .tr-bar { width: var(--bs); height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tr-side { font-size: 15px; font-weight: 800; }
+.tr-side { font-size: 15px; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
+/* Long opening names stay on one line; the full name is in the card when the line is done. */
+.tr-rating.tr-opname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; font-weight: 700; font-size: 14px; }
 .tr-rating { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); display: inline-flex; gap: 6px; align-items: baseline; }
 .tr-delta { font-size: 14px; font-weight: 900; }
 .tr-delta.is-up, .tr-delta-chip.is-up { color: var(--accent-fg); }

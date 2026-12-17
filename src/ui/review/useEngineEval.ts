@@ -8,6 +8,11 @@ export type EvalState = { status: 'idle' } | { status: 'loading'; fen: string } 
 /** Results kept for this visit, so stepping back and forth in a line does not search again. */
 export type EvalCache = Map<string, PositionEval>;
 
+/** A finished result from the cache, if there is one. */
+export function cachedEval(cache: EvalCache, fen: string, nodes: number): PositionEval | undefined {
+  return cache.get(`${nodes}|${fen}`);
+}
+
 /**
  * Evaluates `fen` with `nodes` whenever it changes (null = nothing to evaluate).
  * The previous search is aborted when the position changes or the component unmounts.

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { analysePosition, BUDGET } from '../../app/engineService';
 import { isAbortError } from '../../engine/pool';
 import { explainMove } from '../../explain/explainMove';
-import { ratingOf } from '../../scoring/buildReport';
+import { bookLoaded, loadBook } from '../../scoring/book';
+import { bookPrefix, ratingOf } from '../../scoring/buildReport';
 import { expectedForMover } from '../../scoring/winChance';
 import type { Color, GameReport, Label, MoveAnalysis, ParsedGame, PositionEval } from '../../shared/types';
 import { LabelIcon } from '../icons/LabelIcon';
@@ -30,7 +31,8 @@ import {
   whiteWinPercent,
   winSeries,
 } from './reviewModel';
-import { useEngineEval, type EvalCache } from './useEngineEval';
+import { labelLine } from './lineLabels';
+import { cachedEval, useEngineEval, type EvalCache } from './useEngineEval';
 
 export interface ReviewScreenProps {
   game: ParsedGame;
@@ -244,6 +246,36 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
 
   const exploreFen = mode.kind === 'explore' ? (mode.cursor >= 0 ? mode.line[mode.cursor]!.fen : game.fens[mode.basePly + 1]!) : null;
   const exploreEval = useEngineEval(exploreFen, BUDGET.explore, exploreCache);
+  // The position before the shown move, so the move can be labelled like a game move.
+  const exploreBeforeFen =
+    mode.kind === 'explore' && mode.cursor >= 0 ? (mode.cursor === 0 ? game.fens[mode.basePly + 1]! : mode.line[mode.cursor - 1]!.fen) : null;
+  const exploreBeforeEval = useEngineEval(exploreBeforeFen, BUDGET.explore, exploreCache);
+  const [bookReady, setBookReady] = useState(bookLoaded);
+  useEffect(() => {
+    if (mode.kind !== 'explore' || bookReady) return;
+    let live = true;
+    loadBook().then(() => live && setBookReady(true), () => {});
+    return () => {
+      live = false;
+    };
+  }, [mode.kind, bookReady]);
+  const bookFlags = useMemo(() => (bookReady ? bookPrefix(game) : null), [game, bookReady]);
+  const lineLabels =
+    mode.kind === 'explore'
+      ? labelLine(
+          mode.line.slice(0, mode.cursor + 1),
+          {
+            startFen: game.fens[mode.basePly + 1]!,
+            firstPly: mode.basePly + 1,
+            rating: { white: ratingOf(game, 'white'), black: ratingOf(game, 'black') },
+            ...(mode.basePly >= 0 ? { prevMove: game.moves[mode.basePly]! } : {}),
+            ...(mode.basePly >= 0 && moves[mode.basePly] ? { prevLoss: moves[mode.basePly]!.expectedLoss } : {}),
+            allBookSoFar: bookFlags?.[mode.basePly + 1] ?? false,
+          },
+          (fen) => cachedEval(exploreCache, fen, BUDGET.explore),
+        )
+      : [];
+  const exploreLabel: Label | undefined = mode.kind === 'explore' && mode.cursor >= 0 ? lineLabels[mode.cursor] : undefined;
 
   if (mode.kind === 'retry') {
     boardFen = mode.attempt ? mode.attempt.fen : game.fens[mode.ply]!;
@@ -258,6 +290,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
     boardFen = exploreFen!;
     const mv = mode.cursor >= 0 ? mode.line[mode.cursor] : undefined;
     lastMove = mv ? { from: mv.from, to: mv.to } : gameLastMove(mode.basePly);
+    if (mv && exploreLabel) badge = { square: mv.to, label: exploreLabel };
     if (exploreEval.status === 'done') arrowUci = exploreEval.eval.lines[0]?.pv[0] ?? null;
   } else {
     boardFen = game.fens[ply + 1]!;
@@ -443,11 +476,29 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
     const baseFen = game.fens[base + 1]!;
     const lineText = numberedLine(baseFen, mode.line.slice(0, mode.cursor + 1).map((m) => m.san));
     const best = exploreEval.status === 'done' ? exploreEval.eval.lines[0] : undefined;
+    const shown = mode.cursor >= 0 ? mode.line[mode.cursor] : undefined;
+    const shownFenBefore = mode.cursor > 0 ? mode.line[mode.cursor - 1]!.fen : baseFen;
     card = (
-      <section className="rv-card is-explore" data-testid="explore-card">
+      <section className="rv-card is-explore" data-testid="explore-card" data-label={exploreLabel ?? ''}>
         <div className="rv-card-head">
-          <h2 className="rv-title">Your line</h2>
-          {exploreEval.status === 'loading' ? <Spinner /> : null}
+          {shown ? (
+            <>
+              <span className="rv-card-icon">{exploreLabel ? <LabelIcon label={exploreLabel} size={28} /> : <span className="rv-icon-ph" />}</span>
+              <h2 className="rv-title" data-testid="explore-label">
+                <span className="rv-title-move">
+                  {moveNumber(shownFenBefore)} {shown.san}
+                </span>{' '}
+                {exploreLabel ? (
+                  <span className="rv-title-label" style={{ color: `var(--l-${exploreLabel})` }}>
+                    {PHRASE[exploreLabel]}
+                  </span>
+                ) : null}
+              </h2>
+            </>
+          ) : (
+            <h2 className="rv-title">Your line</h2>
+          )}
+          {exploreEval.status === 'loading' || (shown && !exploreLabel && exploreBeforeEval.status === 'loading') ? <Spinner /> : null}
           <EvalChip pos={exploreEval.status === 'done' ? exploreEval.eval : undefined} testId="explore-eval" />
         </div>
         <p className="rv-text">

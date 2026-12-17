@@ -284,7 +284,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
       <div className="rv-stage">
         <div className="tr-bar">
           <span className="tr-side" data-testid="opening-heading">{mode === 'learn' ? (v.phase === 'watch' ? 'Watch the line' : v.phase === 'done' ? 'Line learned' : 'Now you play') : v.phase === 'done' ? 'Line done' : `${color === 'white' ? 'White' : 'Black'} to move`}</span>
-          <span className="tr-rating" data-testid="opening-name-now">{nameNow}</span>
+          <span className="tr-rating tr-opname" data-testid="opening-name-now" title={nameNow}>{nameNow}</span>
         </div>
         <div className="rv-board-row">
           {v.line ? (
@@ -315,6 +315,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
           )}
           {v.phase === 'done' && (
             <section className="rv-card tr-card" data-testid="opening-result">
+              {nameNow && <p className="rv-text rv-muted" data-testid="opening-line-name">{nameNow}</p>}
               <p className="rv-text">
                 {mode === 'learn'
                   ? 'Well done. It will come back for practice.'
