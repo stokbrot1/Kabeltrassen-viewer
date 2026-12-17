@@ -163,3 +163,4 @@ tests (extension on the PC, phone after merge), then fix what they report.
 - Review, free exploration: moves you try yourself now get a label (book, best, … blunder) and a board badge, with the same rules as game moves.
 - Calibration against the user's latest stokbrot games (`calibrate.ts --api`, 100 sides): mean abs diff 6.03, bias +1.89, r 0.840. Below 1000 blitz is too high (bias +5.9 over 47 sides); 1000+ blitz fits (−0.1). Game Rating has one chess.com data point only and cannot be calibrated yet.
 - Open: plan to get closer to chess.com (more games from the API, deeper re-analysis of the worst games, compare aggregation formulas, Game Rating and labels from review screenshots). Waiting for the user's go.
+- Board: coordinates now sit above the pieces. Piece set stays cburnett (the user rejected "california"; chess.com's own pieces are their copyrighted art and are not used).
