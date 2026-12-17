@@ -95,9 +95,15 @@ export const SCORING_CONFIG = {
   /** Lichess move accuracy curve: a * exp(-b * winPercentLoss) - c (+ bonus), clamped 0..100. */
   accuracy: {
     a: 103.1668,
-    b: 0.04354,
+    /**
+     * b and bonus were tuned jointly on the API train set (Lichess: 0.04354 and 0): a steeper curve
+     * plus a bonus spreads low-rated games out like chess.com does. Mean abs diff to chess.com:
+     * train 5.84 → 5.05, test 6.47 → 5.11, 81 held-out games (never tuned on) 6.98 → 4.85,
+     * correlation there 0.715 → 0.872. Costs the reference game's Black side about 3 points.
+     */
+    b: 0.075,
     c: 3.1669,
-    bonus: 0,
+    bonus: 10,
   },
 
   /** Lichess game accuracy: volatility weights from a sliding window of win%. */

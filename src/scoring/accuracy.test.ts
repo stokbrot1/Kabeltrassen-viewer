@@ -2,16 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { gameAccuracy, harmonicMean, moveAccuracy, standardDeviation, volatilityWeights, weightedMean } from './accuracy';
 import { SCORING_CONFIG } from './config';
 
+const LICHESS = { ...SCORING_CONFIG, accuracy: { a: 103.1668, b: 0.04354, c: 3.1669, bonus: 0 } };
+
 describe('move accuracy (Lichess formula)', () => {
   it('known values', () => {
-    expect(moveAccuracy(50, 50)).toBeCloseTo(99.9999, 3);
-    expect(moveAccuracy(60, 50)).toBeCloseTo(103.1668 * Math.exp(-0.4354) - 3.1669, 6); // 63.58
-    expect(moveAccuracy(60, 50)).toBeCloseTo(63.58, 1);
-    expect(moveAccuracy(80, 50)).toBeCloseTo(103.1668 * Math.exp(-0.04354 * 30) - 3.1669, 6);
+    expect(moveAccuracy(50, 50, LICHESS)).toBeCloseTo(99.9999, 3);
+    expect(moveAccuracy(60, 50, LICHESS)).toBeCloseTo(103.1668 * Math.exp(-0.4354) - 3.1669, 6); // 63.58
+    expect(moveAccuracy(60, 50, LICHESS)).toBeCloseTo(63.58, 1);
+    expect(moveAccuracy(80, 50, LICHESS)).toBeCloseTo(103.1668 * Math.exp(-0.04354 * 30) - 3.1669, 6);
   });
   it('a gain counts as no loss, a huge loss clamps at 0', () => {
-    expect(moveAccuracy(40, 70)).toBeCloseTo(99.9999, 3);
-    expect(moveAccuracy(100, 0)).toBe(0);
+    expect(moveAccuracy(40, 70, LICHESS)).toBeCloseTo(99.9999, 3);
+    expect(moveAccuracy(100, 0, LICHESS)).toBe(0);
+  });
+});
+
+describe('move accuracy (tuned config)', () => {
+  it('same formula with the configured b and bonus, clamped to 0..100', () => {
+    const { a, b, c, bonus } = SCORING_CONFIG.accuracy;
+    expect(moveAccuracy(60, 50)).toBeCloseTo(a * Math.exp(-b * 10) - c + bonus, 6);
+    expect(moveAccuracy(50, 50)).toBe(100);
+    expect(moveAccuracy(100, 0)).toBeGreaterThanOrEqual(0);
+    expect(moveAccuracy(70, 50)).toBeLessThan(moveAccuracy(60, 50));
   });
 });
 
