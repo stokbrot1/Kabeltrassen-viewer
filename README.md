@@ -90,6 +90,9 @@ Cloudflare Pages, connected to this repository: build command `npm run build`, o
 branches get a preview link. The installed app updates on its next start (service worker with
 `autoUpdate`).
 
+The app is only static files (no server code), so any web server can host it:
+see [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
+
 ## Development
 
 ```sh

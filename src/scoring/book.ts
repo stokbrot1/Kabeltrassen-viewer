@@ -7,14 +7,30 @@
  * game position falsely matches is about 1 in 10^12 per lookup, and Book also
  * needs every earlier move to be book, so this is safe and keeps the file small.
  */
-import data from './openings.json';
-
 interface OpeningsData {
   names: string[];
   book: Record<string, number>;
 }
 
-const DATA = data as OpeningsData;
+/**
+ * The data (about 300 KB) is its own chunk, so it is not part of the app's first download.
+ * Everything that labels moves (buildReport, selectPass2) runs only after `loadBook()`.
+ */
+let DATA: OpeningsData | null = null;
+let loading: Promise<void> | null = null;
+
+export function loadBook(): Promise<void> {
+  loading ??= import('./openings.json').then(
+    (m) => {
+      DATA = m.default as OpeningsData;
+    },
+    (e: unknown) => {
+      loading = null;
+      throw e;
+    },
+  );
+  return loading;
+}
 
 /** cyrb53 string hash (public domain), 53 bits. */
 export function hash53(str: string, seed = 0): number {
@@ -42,6 +58,7 @@ export function bookKey(fen: string): string {
 
 /** Opening name if the position is in the book, else undefined. */
 export function bookName(fen: string): string | undefined {
+  if (!DATA) throw new Error('opening book not loaded: await loadBook() first');
   const i = DATA.book[bookKey(fen)];
   return i === undefined ? undefined : DATA.names[i];
 }

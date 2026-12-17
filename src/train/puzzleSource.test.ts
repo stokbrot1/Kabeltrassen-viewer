@@ -17,15 +17,17 @@ function files(): Record<string, unknown> {
   };
 }
 
-function source(rng = () => 0.5) {
+function source(rng = () => 0.5, stored: Set<string> | null = null) {
   const f = files();
   const calls: string[] = [];
   const s = createPuzzleSource({
     getJson: async (p) => {
       calls.push(p);
       if (!(p in f)) throw new Error('404');
+      if (stored && p !== 'puzzles/index.json' && !stored.has(p)) throw new Error('offline');
       return f[p];
     },
+    ...(stored ? { has: async (p: string) => stored.has(p) } : {}),
     rng,
   });
   return { s, calls };
@@ -85,5 +87,35 @@ describe('puzzle source', () => {
     await s.next(830, new Set());
     expect(calls.filter((c) => c === 'puzzles/index.json')).toHaveLength(1);
     expect(new Set(calls).size).toBe(calls.length);
+  });
+
+  it('offline, picks from the chunks that are stored and skips the rest', async () => {
+    const { s } = source(() => 0, new Set(['puzzles/800/1.json']));
+    const p = await s.next(830, new Set());
+    expect(p!.id).toMatch(/^b/);
+  });
+
+  it('reports the error when no chunk can be loaded at all', async () => {
+    const { s } = source(() => 0.5, new Set());
+    await expect(s.next(830, new Set())).rejects.toThrow('offline');
+  });
+
+  it('warm stores one chunk per near bucket that has none, and nothing else', async () => {
+    const stored = new Set(['puzzles/800/1.json']);
+    const f = files();
+    const calls: string[] = [];
+    const s = createPuzzleSource({
+      getJson: async (p) => {
+        calls.push(p);
+        stored.add(p);
+        return f[p];
+      },
+      has: async (p) => stored.has(p),
+      rng: () => 0,
+    });
+    await s.warm(830);
+    expect(calls).toEqual(['puzzles/index.json', 'puzzles/850/0.json']);
+    await s.warm(830);
+    expect(calls).toHaveLength(2);
   });
 });

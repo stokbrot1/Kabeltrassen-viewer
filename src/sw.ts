@@ -2,7 +2,7 @@
 /**
  * Service worker (vite-plugin-pwa `injectManifest`).
  *
- * - Precaches every built file (app, pieces, icons, the engine js + wasm) listed in
+ * - Precaches every built file (app, pieces, icons, the engine js + wasm, opening trees) listed in
  *   `self.__WB_MANIFEST`, keeping unchanged files between versions, and answers navigations
  *   with the cached `index.html` so the app opens offline.
  * - Android share target: `POST /share-target` (multipart form) → the payload is stored in
@@ -35,13 +35,19 @@ sw.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       const have = new Set((await cache.keys()).map((r) => r.url));
-      for (const [url, key] of keys) {
-        if (have.has(key)) continue;
+      const todo = [...keys].filter(([, key]) => !have.has(key));
+      // A few downloads at a time: much faster than one by one, without flooding a slow connection.
+      const next = async (): Promise<void> => {
+        const item = todo.shift();
+        if (!item) return;
+        const [url, key] = item;
         const res = await fetch(url, { cache: 'reload' });
         if (!res.ok) throw new Error(`precache failed: ${url} ${res.status}`);
         // Cloudflare Pages redirects /index.html to /: a redirected response must not answer a navigation.
         await cache.put(key, res.redirected ? new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers }) : res);
-      }
+        return next();
+      };
+      await Promise.all([next(), next(), next(), next()]);
       await sw.skipWaiting();
     })(),
   );

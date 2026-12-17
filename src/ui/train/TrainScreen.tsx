@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getRepo } from '../../data/repo';
 import { openingSummary } from '../../train/openingState';
+import { browserGetJson, browserHas, createPuzzleSource } from '../../train/puzzleSource';
 import { loadPuzzleState } from '../../train/puzzleState';
 import { BulbIcon } from '../review/icons';
 import { BackIcon } from '../review/icons';
@@ -14,7 +15,12 @@ export function TrainScreen({ onBack, onOpen }: { onBack(): void; onOpen(t: Trai
   const [opening, setOpening] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    void loadPuzzleState(getRepo()).then((s) => live && setRating(Math.round(s.me.rating)));
+    void loadPuzzleState(getRepo()).then((s) => {
+      if (!live) return;
+      setRating(Math.round(s.me.rating));
+      // Quietly store puzzles near the rating (a few small files, once), so they work offline.
+      if (navigator.onLine) createPuzzleSource({ getJson: browserGetJson(), has: browserHas() }).warm(s.me.rating).catch(() => undefined);
+    });
     void openingSummary(getRepo()).then((t) => live && setOpening(t));
     return () => {
       live = false;

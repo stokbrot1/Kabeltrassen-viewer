@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { boardSide, useLibrary, type Library } from './app/library';
 import { localGameId, useGameReview } from './app/useGameReview';
 import { parsePgn } from './game/pgn';
 import type { AccountSelection, Color, GameRecord, Label, ParsedGame } from './shared/types';
-import { CheckPage } from './stage1/CheckPage';
 import { AccountButton, AccountSheet } from './ui/AccountSheet';
 import type { HeaderNav, MainTab } from './ui/AppHeader';
 import { FirstOpen } from './ui/FirstOpen';
@@ -13,13 +12,21 @@ import { UNUSABLE_SENTENCES } from './ui/messages';
 import { usePasteFlow } from './ui/PasteFlow';
 import { ReviewScreen } from './ui/review/ReviewScreen';
 import { firstPlyWith, parseReviewRoute } from './ui/review/reviewModel';
-import { SharingPage } from './ui/SharingPage';
 import { Splash } from './ui/Splash';
-import { OpeningScreen } from './ui/train/OpeningScreen';
-import { PuzzleScreen } from './ui/train/PuzzleScreen';
-import { TrainScreen } from './ui/train/TrainScreen';
 import { SummaryScreen } from './ui/SummaryScreen';
 import { WaitingScreen } from './ui/WaitingScreen';
+
+// Screens most visits never open are separate chunks (precached by the service worker, so they
+// still work offline); the first download is only what the summary and review need.
+const CheckPage = lazy(() => import('./stage1/CheckPage').then((m) => ({ default: m.CheckPage })));
+const SharingPage = lazy(() => import('./ui/SharingPage').then((m) => ({ default: m.SharingPage })));
+const TrainScreen = lazy(() => import('./ui/train/TrainScreen').then((m) => ({ default: m.TrainScreen })));
+const PuzzleScreen = lazy(() => import('./ui/train/PuzzleScreen').then((m) => ({ default: m.PuzzleScreen })));
+const OpeningScreen = lazy(() => import('./ui/train/OpeningScreen').then((m) => ({ default: m.OpeningScreen })));
+
+function Later({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<div className="kz-screen" aria-busy="true" />}>{children}</Suspense>;
+}
 
 /** Marks history entries this app pushed, so "back" can return to them instead of leaving the app. */
 const PUSHED = 'kibitz-review';
@@ -84,7 +91,12 @@ function lastPastedRecord(): GameRecord | null {
 
 export function App() {
   const { route, go, back } = useHashRoute();
-  if (route === 'check') return <CheckPage />;
+  if (route === 'check')
+    return (
+      <Later>
+        <CheckPage />
+      </Later>
+    );
   return <Main route={route} go={go} back={back} />;
 }
 
@@ -219,9 +231,24 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
   const needAccount = incoming?.kind === 'need-account';
   // Training does not need an account.
   if (!needAccount && incoming?.kind !== 'waiting') {
-    if (route === 'train') return <TrainScreen onBack={back} onOpen={(t) => go(`train/${t}`)} />;
-    if (route === 'train/puzzles') return <PuzzleScreen onBack={() => go('train')} />;
-    if (route === 'train/openings') return <OpeningScreen onBack={() => go('train')} />;
+    if (route === 'train')
+      return (
+        <Later>
+          <TrainScreen onBack={back} onOpen={(t) => go(`train/${t}`)} />
+        </Later>
+      );
+    if (route === 'train/puzzles')
+      return (
+        <Later>
+          <PuzzleScreen onBack={() => go('train')} />
+        </Later>
+      );
+    if (route === 'train/openings')
+      return (
+        <Later>
+          <OpeningScreen onBack={() => go('train')} />
+        </Later>
+      );
   }
 
   // First open (also when a shared link needs the username first).
@@ -248,7 +275,12 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
     );
   }
 
-  if (route === 'sharing') return <SharingPage onBack={back} />;
+  if (route === 'sharing')
+    return (
+      <Later>
+        <SharingPage onBack={back} />
+      </Later>
+    );
 
   const reviewRoute = parseReviewRoute(route);
   if (game && record && reviewRoute) {

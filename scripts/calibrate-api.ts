@@ -24,6 +24,9 @@ import type { ParsedGame, PositionEval } from '../src/shared/types';
 import { buildReport } from '../src/scoring/buildReport';
 import { SCORING_CONFIG, type ScoringConfig } from '../src/scoring/config';
 import { selectPass2 } from '../src/scoring/pass2';
+import { loadBook } from '../src/scoring/book';
+
+await loadBook();
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const CACHE = join(ROOT, 'calibration/cache');
