@@ -77,6 +77,27 @@ test.describe('openings', () => {
     await expect(page.getByTestId('opening-practise')).toContainText('1 due');
   });
 
+  test('a tap that wobbles into a tiny drag does not lock the board', async ({ page }, info) => {
+    test.skip(!info.project.use.hasTouch, 'touch only');
+    await startItalian(page);
+    await page.getByTestId('opening-skip').click();
+    await expect(run(page)).toHaveAttribute('data-expected', 'e2e4');
+    // Start, move 6 px and lift in one task, before React can re-render (as a fast finger does).
+    await page.evaluate(() => {
+      const piece = document.querySelector('[data-square="e2"] [data-piece]')!;
+      const r = piece.getBoundingClientRect();
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      const t = (dx: number) => new Touch({ identifier: 1, target: piece, clientX: x + dx, clientY: y + dx });
+      piece.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t(0)], targetTouches: [t(0)], changedTouches: [t(0)] }));
+      piece.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, cancelable: true, touches: [t(6)], targetTouches: [t(6)], changedTouches: [t(6)] }));
+      piece.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [t(6)] }));
+    });
+    await expect(page.locator('[data-square="e2"] [data-piece]')).toHaveCSS('opacity', '1');
+    await tapMove(page, 'e2e4');
+    await expect(run(page)).toHaveAttribute('data-fen', /4P3/);
+  });
+
   test('a Black opening is shown from Black\'s side and the opponent moves first', async ({ page }) => {
     await page.goto('/#train/openings');
     await page.getByTestId('opening-row-caro-kann').click();

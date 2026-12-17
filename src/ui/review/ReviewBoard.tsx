@@ -92,6 +92,36 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
     setSelected(null);
   }
 
+  // react-chessboard loses a drag whose start and end come before it re-renders (a finger that
+  // moves a few pixels while tapping): its piece stays half transparent and every later tap is
+  // ignored. A drag that ended without a drop or a cancel is cleared by mounting the board again.
+  const dragging = useRef(false);
+  const [boardKey, setBoardKey] = useState(0);
+  useEffect(() => {
+    let timer = 0;
+    const end = () => {
+      if (!dragging.current) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!dragging.current) return;
+        dragging.current = false;
+        setBoardKey((k) => k + 1);
+      }, 30);
+    };
+    const names = ['touchend', 'touchcancel', 'mouseup', 'pointerup', 'pointercancel'] as const;
+    for (const n of names) window.addEventListener(n, end);
+    return () => {
+      window.clearTimeout(timer);
+      for (const n of names) window.removeEventListener(n, end);
+    };
+  }, []);
+  const onPieceDrag = useCallback(() => {
+    dragging.current = true;
+  }, []);
+  const onPieceDragCancel = useCallback(() => {
+    dragging.current = false;
+  }, []);
+
   const targets = useMemo(() => (selected ? legalTargets(fen, selected) : []), [fen, selected]);
 
   const tryMove = useCallback(
@@ -107,6 +137,7 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
 
   const onPieceDrop = useCallback(
     ({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
+      dragging.current = false;
       setSelected(null);
       if (!interactive || !targetSquare || sourceSquare === targetSquare) return false;
       return tryMove(sourceSquare, targetSquare);
@@ -178,11 +209,13 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
       arrowOptions: ARROW_OPTIONS,
       clearArrowsOnPositionChange: false,
       canDragPiece,
+      onPieceDrag,
+      onPieceDragCancel,
       onPieceDrop,
       onSquareClick,
       squareRenderer,
     }),
-    [fen, orientation, interactive, arrows, canDragPiece, onPieceDrop, onSquareClick, squareRenderer],
+    [fen, orientation, interactive, arrows, canDragPiece, onPieceDrag, onPieceDragCancel, onPieceDrop, onSquareClick, squareRenderer],
   );
 
   // The drag library makes every piece a Tab stop. Moves are stepped with the move list and the
@@ -200,7 +233,7 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
 
   return (
     <div className="rv-board" data-testid="board" data-fen={fen} ref={boardRef}>
-      <Chessboard options={options} />
+      <Chessboard key={boardKey} options={options} />
     </div>
   );
 });
