@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'engine/Copying.txt'],
       manifest: {
-        name: 'Kibitz',
-        short_name: 'Kibitz',
+        name: 'Brotboard',
+        short_name: 'Brotboard',
         description: 'Review your chess.com games.',
         start_url: '/',
         scope: '/',

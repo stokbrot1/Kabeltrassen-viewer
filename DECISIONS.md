@@ -187,3 +187,7 @@ Small decisions made without asking, newest last. Change any of them freely.
 - Dropped on purpose to stay minimal: the "you play this" mark from the user's games; opponent branches only come from the curated lines.
 - Stored state is sanitised on load (old or damaged data cannot crash the screen or switch the daily limit off); saves are written in order.
 - Known limit: the catalogue covers the common replies only, not every sideline. Lines off the book simply are not trained.
+
+## Rename: "Brotboard"
+- The app is now **Brotboard** (user's choice). Logo: a pixel-art toast rook with a cat face (48×48 grid, own drawing, `public/icon.svg`, PNGs via `scripts/make-icons.mjs`). Not chess.com art.
+- Only visible names changed. Internal names stay (`kibitz` IndexedDB, `kibitz.*` localStorage keys, `kibitz-*` caches, repo, workers.dev URL, `kibitz-extension.zip`) so nothing stored on the phone is lost and the deployment keeps working.

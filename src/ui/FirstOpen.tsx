@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AddAccountResult } from '../app/library';
 import type { Account } from '../shared/types';
-import { PasteIcon, Wordmark } from './icons/UiIcons';
+import { AppMark, PasteIcon, Wordmark } from './icons/UiIcons';
 import { UsernameForm } from './UsernameForm';
 
 export interface FirstOpenProps {
@@ -20,6 +20,7 @@ export function FirstOpen({ addAccount, onAdded, onPaste, note }: FirstOpenProps
     <div className="kz-screen first" data-testid="first-open" data-state={busy ? 'checking' : 'idle'}>
       <main className="first-main">
         <h1 className={`first-title${busy ? ' is-busy' : ''}`}>
+          <AppMark size={72} />
           <Wordmark size={30} />
         </h1>
         {note && (

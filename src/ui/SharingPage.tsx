@@ -30,7 +30,7 @@ export function SharingPage({ onBack }: { onBack(): void }) {
             chess.com game → <span className="sharing-key"><ShareIcon size={15} /></span> <b>Share</b>
           </>,
           <>
-            Pick <b>Kibitz</b>
+            Pick <b>Brotboard</b>
           </>,
         ]
       : device === 'desktop'

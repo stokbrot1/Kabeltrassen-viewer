@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Chess game review app ("Kibitz") for one person with two chess.com accounts.
+Chess game review app ("Brotboard", repo and URLs still say kibitz) for one person with two chess.com accounts.
 The full specification is `SPEC.md`. **Read `PROGRESS.md` first in every session.**
 
 ## Commands

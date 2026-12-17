@@ -1,4 +1,4 @@
-/* Kibitz: flat, chunky, a little hand-made. Dark by default, warm light when the phone asks for it. */
+/* Brotboard: flat, chunky, a little hand-made. Dark by default, warm light when the phone asks for it. */
 :root {
   --bg: #262421;
   --deep: #21201d;
@@ -519,7 +519,7 @@ footer { margin-top: 20px; text-align: center; }
 .splash .app-mark { animation: kz-fade 400ms ease 150ms both; }
 
 .first-main { flex: 1; width: 100%; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + clamp(24px, 12vh, 120px)) 0 24px; }
-.first-title { margin: 0 0 28px; font-size: 44px; line-height: 1; }
+.first-title { margin: 0 0 28px; font-size: 44px; line-height: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .first-title .wordmark { font-size: 52px !important; }
 .first-title.is-busy .wordmark { animation: kz-wobble 1.2s ease-in-out infinite; }
 @keyframes kz-wobble { 50% { transform: rotate(1deg); } }
