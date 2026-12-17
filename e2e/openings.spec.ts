@@ -96,6 +96,18 @@ test.describe('openings', () => {
     await expect(run(page)).toHaveAttribute('data-phase', 'play');
   });
 
+  test('traps have their own group and play like an opening, ending in mate', async ({ page }) => {
+    await page.goto('/#train/openings');
+    await expect(page.getByRole('heading', { name: 'Traps' })).toBeVisible();
+    await page.getByTestId('opening-row-trap-caro-nd6').click();
+    await page.getByTestId('opening-learn').click();
+    await page.getByTestId('opening-skip').click();
+    await playOut(page);
+    await expect(page.getByTestId('opening-result')).toBeVisible();
+    // The last move of the line was Nd6#.
+    await expect(run(page)).toHaveAttribute('data-fen', /\/2pN1n2\//);
+  });
+
   test('a tap that wobbles into a tiny drag does not lock the board', async ({ page }, info) => {
     test.skip(!info.project.use.hasTouch, 'touch only');
     await startItalian(page);

@@ -156,7 +156,8 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
     );
   }
 
-  const group = (color: 'white' | 'black') => (index ?? []).filter((o) => o.color === color);
+  const group = (color: 'white' | 'black') => (index ?? []).filter((o) => o.color === color && !o.trap);
+  const traps = (index ?? []).filter((o) => o.trap);
   const row = (o: OpeningIndexEntry) => {
     const e = trees[o.id];
     const learned = !!e && e.lines.some((l) => (st.learned[o.id] ?? []).includes(l.id));
@@ -165,7 +166,7 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
       <button key={o.id} type="button" className="tr-row" onClick={() => void open(o.id)} data-testid={`opening-row-${o.id}`}>
         <span className="tr-row-main">
           <span className="tr-row-name">{o.name}</span>
-          <span className="tr-row-start">{o.start}</span>
+          <span className="tr-row-start">{o.trap ? `${o.color === 'white' ? 'White' : 'Black'} · ${o.start}` : o.start}</span>
         </span>
         <span className="tr-row-prog">{p ? `${p.learned}/${p.total}` : 'New'}</span>
       </button>
@@ -194,6 +195,12 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
           <div className="tr-rows">{group('white').map(row)}</div>
           <h2 className="tr-group">Play Black</h2>
           <div className="tr-rows">{group('black').map(row)}</div>
+          {traps.length > 0 && (
+            <>
+              <h2 className="tr-group">Traps</h2>
+              <div className="tr-rows">{traps.map(row)}</div>
+            </>
+          )}
         </>
       )}
     </div>

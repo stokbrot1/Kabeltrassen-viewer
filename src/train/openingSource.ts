@@ -6,6 +6,8 @@ export interface OpeningIndexEntry {
   id: string;
   name: string;
   color: Color;
+  /** A short trap line (scripts/traps-catalogue.ts), listed in its own group. */
+  trap?: boolean;
   idea: string;
   lines: number;
   positions: number;

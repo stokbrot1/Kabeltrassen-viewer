@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { Chess } from 'chess.js';
 import { CATALOGUE } from '../../scripts/openings-catalogue';
+import { TRAPS } from '../../scripts/traps-catalogue';
 import { pickLine, pickRepeat, nextToLearn, repeatKey } from './openingDrill';
 import { dueKeys, freshOpeningState, gradePosition, markLearned, newLeft, progress } from './openingState';
 import { enumerateLines, myKeys, positionKey } from './openingTree';
@@ -135,5 +137,22 @@ describe('catalogue (the same lines the build script merges)', () => {
     const white = CATALOGUE.filter((e) => e.color === 'white').length;
     expect(white).toBeGreaterThanOrEqual(6);
     expect(CATALOGUE.length - white).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('traps', () => {
+  it('have their own ids, legal lines, and every line ends on my move', () => {
+    const ids = [...CATALOGUE, ...TRAPS].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const t of TRAPS) {
+      expect(t.id.startsWith('trap-')).toBe(true);
+      for (const line of t.lines) {
+        const c = new Chess();
+        const sans = line.split(' ');
+        for (const san of sans) c.move(san);
+        // The last move is the punishment, played by the learner.
+        expect((sans.length % 2 === 1) === (t.color === 'white'), `${t.id}: ${line}`).toBe(true);
+      }
+    }
   });
 });
