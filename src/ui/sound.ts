@@ -41,52 +41,70 @@ function context(): AudioContext | null {
   } catch {
     return null;
   }
-  const len = Math.floor(ctx.sampleRate * 0.12);
+  // A 30 ms click: white noise with a 4 ms exponential decay (the contact of piece and board).
+  const len = Math.floor(ctx.sampleRate * 0.03);
   noise = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = noise.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
+  const tau = ctx.sampleRate * 0.004;
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / tau);
   return ctx;
 }
 
-/** A short wooden knock: filtered noise plus a low body tone. */
-function knock(c: AudioContext, t: number, gain: number, freq: number, bodyHz: number): void {
+/**
+ * A piece set down on a wooden board: a short soft click plus three damped wood resonances.
+ * No pitch slide and nothing longer than ~80 ms, so it reads as a "tock", not a beep.
+ * `tone` > 1 is brighter and higher (captures), < 1 darker.
+ */
+function knock(c: AudioContext, t: number, gain: number, tone = 1): void {
+  const out = c.createGain();
+  out.gain.value = gain;
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 3200 * tone;
+  lp.Q.value = 0.5;
+  lp.connect(out).connect(c.destination);
   if (noise) {
     const src = c.createBufferSource();
     src.buffer = noise;
-    const bp = c.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = freq;
-    bp.Q.value = 1.4;
+    const hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 700;
     const g = c.createGain();
-    g.gain.setValueAtTime(gain, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-    src.connect(bp).connect(g).connect(c.destination);
+    g.gain.value = 0.35;
+    src.connect(hp).connect(g).connect(lp);
     src.start(t);
-    src.stop(t + 0.12);
   }
-  const osc = c.createOscillator();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(bodyHz * 1.6, t);
-  osc.frequency.exponentialRampToValueAtTime(bodyHz, t + 0.05);
-  const og = c.createGain();
-  og.gain.setValueAtTime(gain * 0.55, t);
-  og.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
-  osc.connect(og).connect(c.destination);
-  osc.start(t);
-  osc.stop(t + 0.1);
+  const modes: Array<[number, number, number]> = [
+    [430, 1, 0.075],
+    [1010, 0.55, 0.045],
+    [2150, 0.25, 0.025],
+  ];
+  for (const [hz, amp, decay] of modes) {
+    const osc = c.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = hz * tone;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(g).connect(lp);
+    osc.start(t);
+    osc.stop(t + decay + 0.02);
+  }
 }
 
+/** A quiet, soft-edged bell tone added to the knock on check. */
 function chime(c: AudioContext, t: number, hz: number, gain: number): void {
   const osc = c.createOscillator();
-  osc.type = 'triangle';
+  osc.type = 'sine';
   osc.frequency.value = hz;
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
   osc.connect(g).connect(c.destination);
   osc.start(t);
-  osc.stop(t + 0.25);
+  osc.stop(t + 0.2);
 }
 
 /** Plays a move sound unless muted. Never throws. */
@@ -97,14 +115,14 @@ export function playSound(kind: MoveSound): void {
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     const t = c.currentTime + 0.005;
-    if (kind === 'move') knock(c, t, 0.5, 1800, 170);
+    if (kind === 'move') knock(c, t, 0.5);
     else if (kind === 'capture') {
-      knock(c, t, 0.55, 2400, 150);
-      knock(c, t + 0.045, 0.4, 1300, 120);
+      // Two contacts: the taken piece knocked away, then the capturing piece set down.
+      knock(c, t, 0.42, 1.35);
+      knock(c, t + 0.035, 0.5, 0.95);
     } else {
-      knock(c, t, 0.45, 1800, 170);
-      chime(c, t + 0.02, 988, 0.12);
-      chime(c, t + 0.08, 1319, 0.09);
+      knock(c, t, 0.5);
+      chime(c, t + 0.03, 880, 0.07);
     }
   } catch {
     /* audio unavailable: stay silent */
