@@ -66,4 +66,6 @@ export interface OpeningState {
   positions: Record<string, Schedule>;
   /** Tree id → how many of its lines were learned (shown once). */
   learned: Record<string, string[]>;
+  /** How many new lines were started on this day (local date, `YYYY-MM-DD`). */
+  newToday: { day: string; count: number };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getRepo } from '../../data/repo';
+import { openingSummary } from '../../train/openingState';
 import { loadPuzzleState } from '../../train/puzzleState';
 import { BulbIcon } from '../review/icons';
 import { BackIcon } from '../review/icons';
@@ -14,7 +15,7 @@ export function TrainScreen({ onBack, onOpen }: { onBack(): void; onOpen(t: Trai
   useEffect(() => {
     let live = true;
     void loadPuzzleState(getRepo()).then((s) => live && setRating(Math.round(s.me.rating)));
-    void import('../../train/openingState').then((m) => m.openingSummary(getRepo())).then((t) => live && setOpening(t));
+    void openingSummary(getRepo()).then((t) => live && setOpening(t));
     return () => {
       live = false;
     };

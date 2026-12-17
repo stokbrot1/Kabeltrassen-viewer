@@ -179,3 +179,11 @@ Small decisions made without asking, newest last. Change any of them freely.
 - Wrong move: it is shown for 650 ms, then the position returns with the solution arrow.
 - The Train button shows its word only from 480 px; below that Train and Paste are icon-only so the
   header fits 375 px.
+
+## Stage 8: opening trainer
+- Curated catalogue (`scripts/openings-catalogue.ts`, 18 openings, 9 per colour, 1–3 lines each, my own wording). `scripts/build-opening-trees.ts` replays every line with chess.js, merges them into trees, stops on two different own moves in one position, and checks every move with Stockfish (300k nodes; own moves losing more than 0.05 expected points stop the build). Output `public/openings/` is committed (about 80 KB).
+- Learn flow per line: watch it once (skippable), then play my side; wrong move is taken back and the right one shown. A learned line enters the schedule at box 0. Practice grades only due positions: right first try → one box up, wrong or "Show move" → box 0.
+- Boxes: 0 now, 1 → 1 day, 2 → 3, 3 → 7, 4 → 21, 5 → 60. Progress = positions in box ≥ 2 / all my positions. At most 3 new lines per day (local date).
+- Dropped on purpose to stay minimal: the "you play this" mark from the user's games; opponent branches only come from the curated lines.
+- Stored state is sanitised on load (old or damaged data cannot crash the screen or switch the daily limit off); saves are written in order.
+- Known limit: the catalogue covers the common replies only, not every sideline. Lines off the book simply are not trained.

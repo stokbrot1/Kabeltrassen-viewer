@@ -15,6 +15,7 @@ import { ReviewScreen } from './ui/review/ReviewScreen';
 import { firstPlyWith, parseReviewRoute } from './ui/review/reviewModel';
 import { SharingPage } from './ui/SharingPage';
 import { Splash } from './ui/Splash';
+import { OpeningScreen } from './ui/train/OpeningScreen';
 import { PuzzleScreen } from './ui/train/PuzzleScreen';
 import { TrainScreen } from './ui/train/TrainScreen';
 import { SummaryScreen } from './ui/SummaryScreen';
@@ -220,6 +221,7 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
   if (!needAccount && incoming?.kind !== 'waiting') {
     if (route === 'train') return <TrainScreen onBack={back} onOpen={(t) => go(`train/${t}`)} />;
     if (route === 'train/puzzles') return <PuzzleScreen onBack={() => go('train')} />;
+    if (route === 'train/openings') return <OpeningScreen onBack={() => go('train')} />;
   }
 
   // First open (also when a shared link needs the username first).
