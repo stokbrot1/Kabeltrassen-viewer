@@ -9,11 +9,12 @@
  *   4. Great      the engine's first choice, critical: the best alternative is ≥ 0.10 worse or
  *                 falls into a worse category (losing / equal / winning); no recaptures,
  *                 no moves with very few legal alternatives, not in a lost position
- *   5. Best       the engine's first choice, or any move that delivers checkmate
+ *   5. Best       the engine's first choice, the engine's second line when it ties the first
+ *                 (labels.bestMax), or any move that delivers checkmate
  *                 (a mating move is never Great or Brilliant)
- *   6. Miss       opponent's previous move lost ≥ 0.10, I was winning (≥ 0.70) and my move left
- *                 me equal or worse (≤ 0.60) but not clearly losing (> 0.30)
- *   7. Loss       Excellent ≤ 0.02 < Good ≤ 0.05 < Inaccuracy ≤ 0.10 < Mistake < 0.20 ≤ Blunder
+ *   6. Miss       opponent's previous move lost ≥ 0.10, I was better (≥ 0.60), my move lost ≥ 0.05
+ *                 and left me at most 0.80 (and above miss.clearlyLosing, 0 = no lower bound)
+ *   7. Loss       Excellent ≤ 0.02 < Good ≤ 0.05 < Inaccuracy ≤ 0.10 < Mistake < 0.30 ≤ Blunder
  *
  * All numbers come from config.ts. Expected points are always the mover's.
  */
@@ -44,6 +45,8 @@ export interface MoveFacts {
   /** Expected points of the best engine line that starts with a different move than the one played. */
   alternativeExpected?: number;
   deliversMate: boolean;
+  /** When the played move is the engine's second line: how far that line is below the first (expected points). */
+  playedLineLoss?: number;
 }
 
 /** Numbers every label rule needs, from the two evaluated positions. */
@@ -63,6 +66,8 @@ export function moveFacts(move: ParsedMove, before: PositionEval, after: Positio
     bestExpected: expectedBefore,
     deliversMate: after.terminal === 'checkmate',
   };
+  const played = before.lines.find((l) => l.pv[0] === move.uci);
+  if (played && !isEngineBest) facts.playedLineLoss = Math.max(0, expectedBefore - expectedFromScore(played.score, mover, toMove, rating, cfg));
   if (alt) facts.alternativeExpected = expectedFromScore(alt.score, mover, toMove, rating, cfg);
   return facts;
 }
@@ -130,7 +135,7 @@ export function greatByNumbers(f: MoveFacts, cfg: ScoringConfig = SCORING_CONFIG
 export function missByNumbers(f: MoveFacts, prevLoss: number | undefined, cfg: ScoringConfig = SCORING_CONFIG): boolean {
   const m = cfg.miss;
   if (f.isEngineBest || prevLoss === undefined || prevLoss < m.opponentMinLoss) return false;
-  return f.expectedBefore >= m.winningAvailable && f.expectedAfter <= m.leftEqualOrWorse && f.expectedAfter > m.clearlyLosing;
+  return f.expectedLoss >= m.minLoss && f.expectedBefore >= m.winningAvailable && f.expectedAfter <= m.leftEqualOrWorse && f.expectedAfter > m.clearlyLosing;
 }
 
 export function labelMove(ctx: LabelContext, cfg: ScoringConfig = SCORING_CONFIG): LabelResult {
@@ -143,7 +148,7 @@ export function labelMove(ctx: LabelContext, cfg: ScoringConfig = SCORING_CONFIG
     const name = bookName(move.fenAfter);
     if (name) return out('book', { openingName: name });
   }
-  const best = f.isEngineBest || f.deliversMate;
+  const best = f.isEngineBest || f.deliversMate || (f.playedLineLoss !== undefined && f.playedLineLoss <= cfg.labels.bestMax);
   const facts: MoveFacts = best && !f.isEngineBest ? { ...f, isEngineBest: true } : f;
 
   if (!f.deliversMate && brilliantByNumbers(facts, rating, cfg) && sacrificeInfo(move.fenBefore, move.uci, cfg).isSacrifice) {

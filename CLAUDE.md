@@ -15,6 +15,8 @@ The full specification is `SPEC.md`. **Read `PROGRESS.md` first in every session
 | `node scripts/make-icons.mjs` | re-render PNG icons from `public/icon.svg` |
 | `npx tsx scripts/reference-check.ts` | reference game through the real app pipeline vs chess.com |
 | `npx tsx scripts/calibrate.ts [--pipeline]` | all calibration cases → `calibration/RESULTS.md` |
+| `npx tsx scripts/calibrate.ts --api [--extra] [--tune]` | API accuracy check (train/test, `--extra` adds the 81-game holdout) |
+| `node scripts/fetch-extra-games.mjs` | refetch the holdout games into `calibration/api/extra.json` |
 
 In cloud sessions Playwright uses the pre-installed Chromium at `/opt/pw-browsers/chromium`
 (see `playwright.config.ts`). Never run `playwright install`.

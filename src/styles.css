@@ -345,6 +345,8 @@ footer { margin-top: 20px; text-align: center; }
 .rv-sq.is-last.tone-right { box-shadow: inset 0 0 0 100vmax var(--sq-right); }
 .rv-sq.is-selected { box-shadow: inset 0 0 0 100vmax rgba(255, 235, 60, 0.6); }
 .rv-dot { position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--sq-dot); pointer-events: none; }
+/* A piece that can be taken: a thin ring around it instead of the dot. */
+.rv-ring { position: absolute; inset: 0; background: radial-gradient(circle closest-side, transparent 82%, var(--sq-dot) 84% 97%, transparent 99%); pointer-events: none; }
 .rv-sq[class*=' lab-'] { box-shadow: inset 0 0 0 100vmax var(--lab-sq); }
 .rv-sq.lab-brilliant { --lab-sq: color-mix(in srgb, var(--l-brilliant) 55%, transparent); }
 .rv-sq.lab-great { --lab-sq: color-mix(in srgb, var(--l-great) 55%, transparent); }

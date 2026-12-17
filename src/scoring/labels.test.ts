@@ -17,7 +17,7 @@ function ctx(g: ParsedGame, ply: number, before: Parameters<typeof ev>[1], after
 describe('labelForLoss boundaries', () => {
   it.each([
     [0, 'excellent'], [0.02, 'excellent'], [0.0201, 'good'], [0.05, 'good'], [0.0501, 'inaccuracy'],
-    [0.0999, 'inaccuracy'], [0.1, 'mistake'], [0.1999, 'mistake'], [0.2, 'blunder'], [0.9, 'blunder'],
+    [0.0999, 'inaccuracy'], [0.1, 'mistake'], [0.2999, 'mistake'], [0.3, 'blunder'], [0.9, 'blunder'],
   ] as const)('%s → %s', (loss, label) => expect(labelForLoss(loss)).toBe(label));
 });
 
@@ -34,7 +34,7 @@ describe('labels', () => {
   });
   it('labels Black moves from Black\'s side', () => {
     // After 1...e5 White is suddenly +4: a Black blunder.
-    const r = labelMove(ctx(g, 1, [['c7c5', 30], ['e7e5', 35]], [['g1f3', 400]]));
+    const r = labelMove(ctx(g, 1, [['c7c5', 30], ['e7e5', 35]], [['g1f3', 700]]));
     expect(r.label).toBe('blunder');
     expect(r.expectedBefore).toBeGreaterThan(0.4);
     expect(r.expectedAfter).toBeLessThan(0.25);
@@ -73,12 +73,24 @@ describe('labels', () => {
     const r = game('1. e4 d5 2. exd5 Qxd5');
     expect(labelMove(ctx(r, 3, [['d8d5', 0], ['g8f6', 400]], [['b1c3', 0]])).label).toBe('best');
   });
-  it('Miss: opponent erred, I was winning, my move leaves equal; clearly losing is Blunder', () => {
+  it('Miss: opponent erred, I was clearly better and my move threw much of it away', () => {
     const before: Parameters<typeof ev>[1] = [['d2d4', cp(0.8)], ['b1c3', cp(0.75)]];
     expect(labelMove(ctx(g, 2, before, [['b8c6', cp(0.55)]], { prevLoss: 0.15 })).label).toBe('miss');
-    expect(labelMove(ctx(g, 2, before, [['b8c6', cp(0.2)]], { prevLoss: 0.15 })).label).toBe('blunder');
-    // Without an opponent mistake it is a plain Blunder (loss 0.25).
-    expect(labelMove(ctx(g, 2, before, [['b8c6', cp(0.55)]], { prevLoss: 0.01 })).label).toBe('blunder');
+    // Even a big drop is a Miss rather than a Blunder right after an opponent mistake.
+    expect(labelMove(ctx(g, 2, before, [['b8c6', cp(0.2)]], { prevLoss: 0.15 })).label).toBe('miss');
+    // Without an opponent mistake it is a plain Blunder (loss 0.6 ≥ 0.3).
+    expect(labelMove(ctx(g, 2, before, [['b8c6', cp(0.2)]], { prevLoss: 0.01 })).label).toBe('blunder');
+    // Still winning clearly afterwards (above leftEqualOrWorse): a Mistake, not a Miss.
+    const high: Parameters<typeof ev>[1] = [['d2d4', cp(0.97)], ['b1c3', cp(0.9)]];
+    expect(labelMove(ctx(g, 2, high, [['b8c6', cp(0.85)]], { prevLoss: 0.15 })).label).toBe('mistake');
+    // Small loss (< miss.minLoss) is never a Miss.
+    expect(labelMove(ctx(g, 2, before, [['b8c6', cp(0.77)]], { prevLoss: 0.15 })).label).toBe('good');
+  });
+  it('Best: the engine\'s second line when it ties the first, Excellent when slightly worse', () => {
+    const tie: Parameters<typeof ev>[1] = [['d2d4', 30], ['e2e4', 30]];
+    expect(labelMove(ctx(g, 0, tie, [['e7e5', 30]])).label).toBe('best');
+    const worse: Parameters<typeof ev>[1] = [['d2d4', 40], ['e2e4', 30]];
+    expect(labelMove(ctx(g, 0, worse, [['e7e5', 35]])).label).toBe('excellent');
   });
   it('Brilliant: a real sacrifice that is best and keeps a good position', () => {
     const b = game('1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Bxf7+');
