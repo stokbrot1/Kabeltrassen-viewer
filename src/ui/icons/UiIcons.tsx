@@ -174,3 +174,28 @@ export function ArrowRightIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+/** Training: a target. */
+export function TrainIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g {...BASE}>
+        <circle cx="12" cy="12" r="8.5" />
+        <circle cx="12" cy="12" r="4.2" />
+      </g>
+      <circle cx="12" cy="12" r="1.3" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** An open book (openings). */
+export function BookIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g {...BASE}>
+        <path d="M3.5 6C6.5 4.8 9.6 5.1 12 7c2.4-1.9 5.5-2.2 8.5-1v12.5c-3-1.2-6.1-.9-8.5 1-2.4-1.9-5.5-2.2-8.5-1z" />
+        <path d="M12 7v12.5" />
+      </g>
+    </svg>
+  );
+}

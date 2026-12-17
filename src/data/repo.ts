@@ -51,6 +51,9 @@ export interface Repo {
   setSelection(s: AccountSelection): Promise<void>;
   getLastSync(): Promise<Record<string, number>>;
   setLastSync(v: Record<string, number>): Promise<void>;
+  /** Training state (puzzle rating, opening progress), kept in `meta` under `train.<key>`. */
+  getTrain<T>(key: string): Promise<T | undefined>;
+  setTrain(key: string, value: unknown): Promise<void>;
   /** Reads and deletes the share the service worker stored. */
   takePendingShare(): Promise<SharePayload | undefined>;
 }
@@ -125,6 +128,8 @@ export function createRepo(kv: KvAdapter): Repo {
     setSelection: (s) => kv.put('meta', 'selection', s),
     getLastSync: async () => (await kv.get<Record<string, number>>('meta', 'lastSync')) ?? {},
     setLastSync: (v) => kv.put('meta', 'lastSync', v),
+    getTrain: <T,>(key: string) => kv.get<T>('meta', `train.${key}`),
+    setTrain: (key, value) => kv.put('meta', `train.${key}`, value),
     takePendingShare: async () => {
       const p = await kv.get<SharePayload>('meta', PENDING_SHARE_KEY);
       if (p) await kv.delete('meta', PENDING_SHARE_KEY);

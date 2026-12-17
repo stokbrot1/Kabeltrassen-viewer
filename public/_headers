@@ -4,3 +4,7 @@
   Cache-Control: no-cache
 /registerSW.js
   Cache-Control: no-cache
+/openings/*
+  Cache-Control: no-cache
+/puzzles/index.json
+  Cache-Control: no-cache

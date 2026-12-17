@@ -144,3 +144,10 @@ Not started: wait until the user says which stages to build.
 ## Next step
 All stages built. PR open from `claude/exciting-turing-7yo1g1` to `main`. Wait for the user's
 tests (extension on the PC, phone after merge), then fix what they report.
+
+
+## Stages 7 and 8: training (done)
+- Stage 7: rated puzzles (`#train/puzzles`), Glicko-2, about 153k Lichess puzzles in `public/puzzles/` (regenerate with `scripts/build-puzzles.ts`).
+- Stage 8: opening trainer (`#train/openings`), 18 openings in `public/openings/` (regenerate with `npx tsx scripts/build-opening-trees.ts`, it checks every move with Stockfish).
+- Training state lives in IndexedDB `meta` under `train.puzzle` and `train.openings`.
+- Open idea from the user: rename the app and a new logo around the "Martin" chess bot meme (own drawing, no chess.com art).
