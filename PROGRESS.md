@@ -176,3 +176,6 @@ tests (extension on the PC, phone after merge), then fix what they report.
 - New "Traps" group: 9 short trap lines for low-rated games (e.g. Légal, Caro-Kann smothered mate, Elephant, Siberian), each checked with Stockfish.
 - Train → "Free board": play both sides, every move gets a label with eval and the better move. "Play on" after an opening line continues there.
 - Tests: 287 unit, Playwright openings/board/review/puzzles 77 passed on 375 px, Pixel 7 and desktop.
+
+## Brilliant fix (Dec 17, 6th)
+- A piece that "hangs" only by SEE but cannot be taken without losing more (the move attacked the taker's queen, etc.) no longer counts as a sacrifice. Screenshot games: Brilliant now 4 of 4 like chess.com (was 5). API games below 1500: 0.23 → 0.14 Brilliants per side. Great unchanged (already fewer than chess.com). Details in DECISIONS.md.

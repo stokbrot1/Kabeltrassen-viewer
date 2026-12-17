@@ -8,15 +8,15 @@ MultiPV 2, Stockfish 19 lite-single.
 
 ### 001-reference
 
-stokbrot (707) vs fahadkhan1059 (668), 51 plies, pass 2 re-searched 26 of 52 positions
+stokbrot (707) vs fahadkhan1059 (668), 51 plies, pass 2 re-searched 24 of 52 positions
 
 | | White ours | White chess.com | Black ours | Black chess.com |
 |---|---|---|---|---|
 | Accuracy | 92.0 | 91.6 (+0.4) | 76.2 | 80.6 (-4.4) |
 | Brilliant | 1 | 1 ✓ | 0 | 0 ✓ |
 | Great | 1 | 2 ✗ | 0 | 0 ✓ |
-| Best | 7 | 10 ✗ | 9 | 8 ✗ |
-| Excellent | 9 | - | 8 | - |
+| Best | 7 | 10 ✗ | 8 | 8 ✓ |
+| Excellent | 9 | - | 9 | - |
 | Good | 5 | - | 2 | - |
 | Book | 2 | - | 1 | - |
 | Inaccuracy | 0 | - | 3 | - |
@@ -24,7 +24,7 @@ stokbrot (707) vs fahadkhan1059 (668), 51 plies, pass 2 re-searched 26 of 52 pos
 | Miss | 0 | 0 ✓ | 0 | 0 ✓ |
 | Blunder | 0 | 0 ✓ | 1 | 1 ✓ |
 | Forced | 0 | - | 0 | - |
-| Engine first choice (vs Brilliant+Great+Best) | 9 | 13 | 9 | 8 |
+| Engine first choice (vs Brilliant+Great+Best) | 9 | 13 | 8 | 8 |
 | Game Rating | 1600 | 1450 | 950 | 1250 |
 | Moves (sum of counts / moves) | 26 / 26 |  | 25 / 25 |  |
 
@@ -69,9 +69,9 @@ stokbrot (707) vs fahadkhan1059 (668), 51 plies, pass 2 re-searched 26 of 52 pos
 | 34 | 18. Bxc4 | best | 0.000 | 0.869 | 0.875 | Bxc4 |  |
 | 35 | 18... Qa8 | inaccuracy | 0.065 | 0.125 | 0.061 | e5 |  |
 | 36 | 19. Qxd4 | best | 0.005 | 0.939 | 0.935 | Qxd4 |  |
-| 37 | 19... Rd8 | best | 0.002 | 0.065 | 0.063 | Rd8 |  |
-| 38 | 20. Nd5 | good | 0.032 | 0.937 | 0.905 | Qe3 |  |
-| 39 | 20... exd5 | best | 0.000 | 0.095 | 0.099 | exd5 |  |
+| 37 | 19... Rd8 | best | 0.000 | 0.065 | 0.065 | Rd8 |  |
+| 38 | 20. Nd5 | good | 0.032 | 0.935 | 0.903 | Qe3 |  |
+| 39 | 20... exd5 | excellent | 0.000 | 0.097 | 0.099 | Rc2 |  |
 | 40 | 21. Qxb2 | best | 0.000 | 0.901 | 0.904 | Qxb2 |  |
 | 41 | 21... dxc4 | best | 0.000 | 0.096 | 0.103 | dxc4 |  |
 | 42 | 22. Rad1 | excellent | 0.003 | 0.897 | 0.894 | Qb5 |  |
@@ -499,8 +499,8 @@ JC-almeida (478) vs stokbrot (514), 88 plies, pass 2 re-searched 70 of 89 positi
 | | White ours | White chess.com | Black ours | Black chess.com |
 |---|---|---|---|---|
 | Accuracy | 66.9 | 62.7 (+4.2) | 65.5 | 58.2 (+7.3) |
-| Brilliant | 2 | 1 ✗ | 0 | 0 ✓ |
-| Great | 6 | 4 ✗ | 2 | 0 ✗ |
+| Brilliant | 1 | 1 ✓ | 0 | 0 ✓ |
+| Great | 7 | 4 ✗ | 2 | 0 ✗ |
 | Best | 5 | 14 ✗ | 12 | 18 ✗ |
 | Excellent | 12 | - | 8 | - |
 | Good | 5 | - | 3 | - |
@@ -546,7 +546,7 @@ JC-almeida (478) vs stokbrot (514), 88 plies, pass 2 re-searched 70 of 89 positi
 | 25 | 13... Nxf6 | mistake | 0.245 | 0.351 | 0.106 | Qxf6 |  |
 | 26 | 14. Bxh7 | miss | 0.329 | 0.894 | 0.564 | dxe5 |  |
 | 27 | 14... Rg7 | inaccuracy | 0.100 | 0.436 | 0.336 | e4 |  |
-| 28 | 15. dxe5 | brilliant | 0.000 | 0.664 | 0.696 | dxe5 |  |
+| 28 | 15. dxe5 | great | 0.000 | 0.664 | 0.696 | dxe5 |  |
 | 29 | 15... Rxh7 | great | 0.000 | 0.304 | 0.310 | Rxh7 |  |
 | 30 | 16. exf6 | excellent | 0.008 | 0.690 | 0.682 | O-O |  |
 | 31 | 16... e5 | mistake | 0.147 | 0.318 | 0.171 | Rf7 |  |
@@ -990,7 +990,7 @@ KrovavyOryel (2876) vs Hikaru (3452), 106 plies, pass 2 re-searched 74 of 107 po
 
 </details>
 
-**Summary (App pipeline: pass 1 at 100,000, pass 2 at 1,500,000 nodes):** mean absolute accuracy difference 5.85 over 18 sides; label counts matching chess.com 52 of 120 known cells (43%). Sum of |ours − chess.com| over known label counts: 164 (brilliant 1, great 20, best 55, mistake 33, miss 11, blunder 12, excellent 32). Game Rating: mean absolute difference 204 over 14 sides. No per-move labels yet, so no confusion table.
+**Summary (App pipeline: pass 1 at 100,000, pass 2 at 1,500,000 nodes):** mean absolute accuracy difference 5.85 over 18 sides; label counts matching chess.com 54 of 120 known cells (45%). Sum of |ours − chess.com| over known label counts: 163 (brilliant 0, great 21, best 54, mistake 33, miss 11, blunder 12, excellent 32). Game Rating: mean absolute difference 204 over 14 sides. No per-move labels yet, so no confusion table.
 
 ## Accuracy against chess.com (API games)
 

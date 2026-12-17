@@ -25,8 +25,27 @@ describe('sacrifice detection', () => {
     expect(r.isSacrifice).toBe(false);
     expect(r.netLoss).toBeLessThan(0);
   });
+  it('uncovering a piece is a sacrifice', () => {
+    // The pawn on d2 defends the knight on c3 against the pawn on b4; moving it away leaves the knight.
+    expect(sacrificeInfo('4k3/8/8/8/1p6/2N5/3P4/R3K3 w - - 0 1', 'd2d4').isSacrifice).toBe(true);
+    // Moving the attacked knight into another attack is a sacrifice too.
+    expect(sacrificeInfo('4k3/8/4p3/8/1p6/2N5/8/R3K3 w - - 0 1', 'c3d5').isSacrifice).toBe(true);
+  });
   it('leaving a piece en prise is a sacrifice', () => {
     expect(sacrificeInfo('4k3/8/8/8/1p6/2N5/8/R3K3 w - - 0 1', 'e1e2').isSacrifice).toBe(true);
+  });
+  it('a piece that cannot be taken without losing more is not offered', () => {
+    // Knight f3 attacked by rook and queen, g2 pinned by the queen. h3 attacks the queen:
+    // Rxf3 hxg4 or Qxf3 gxf3 both lose the queen, so nothing is sacrificed.
+    const fen = 'r4rk1/p3p1bp/2p3p1/1p4p1/1Q1P2q1/5N2/P1P2PPP/R2R2K1 w - - 2 18';
+    expect(sacrificeInfo(fen, 'h2h3').isSacrifice).toBe(false);
+    // A quiet move that leaves the queen on g4 alone keeps the knight hanging.
+    expect(sacrificeInfo(fen, 'a2a3').isSacrifice).toBe(true);
+  });
+  it('a threat that gets worse counts', () => {
+    // Bishop a5 attacks the knight on c3, the bishop on d2 defends it (exchange nets 0).
+    // Bd2-g5 leaves the knight: the old threat now wins a piece.
+    expect(sacrificeInfo('4k3/8/8/b7/8/2N5/3B4/4K3 w - - 0 1', 'd2g5').isSacrifice).toBe(true);
   });
   it('respects pins: a pinned attacker cannot take', () => {
     // Knight f6 is pinned to the king on h8 by the bishop on b2.
