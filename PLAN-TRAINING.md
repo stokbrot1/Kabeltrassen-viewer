@@ -137,6 +137,13 @@ Train → Openings: opening name and progress above the board, the board from my
 move card, bottom row `Show move · Next line`. A small "Change" link next to the opening name
 goes back to the list.
 
+### Added after stage 8 (user request, Dec 17)
+
+- **Repeat:** learned lines can be played again when nothing is due; nothing is saved.
+- **Traps:** a third group of short, engine-checked trap lines for low-rated games.
+- **Free board:** a third, slim row on the Train screen. Both sides are mine, every move gets the
+  review label. Analysis only, no bot. "Play on" at the end of an opening line opens it there.
+
 ## Later, not planned now
 
 - Insights ("what to work on"), puzzles from my own mistakes, linking my games' Book moves to
