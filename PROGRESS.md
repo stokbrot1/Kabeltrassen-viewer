@@ -151,3 +151,8 @@ tests (extension on the PC, phone after merge), then fix what they report.
 - Stage 8: opening trainer (`#train/openings`), 18 openings in `public/openings/` (regenerate with `npx tsx scripts/build-opening-trees.ts`, it checks every move with Stockfish).
 - Training state lives in IndexedDB `meta` under `train.puzzle` and `train.openings`.
 - Renamed to Brotboard with a pixel-art toast-rook logo (see DECISIONS). Internal ids still say kibitz.
+
+## Performance and self-hosting (done)
+- First open 2.16 s → 1.62 s and 269 KB → 156 KB on a slowed phone profile; numbers and changes in DECISIONS.md.
+- Offline: app, engine, reviews, opening trainer; puzzles after one online visit to Train. Only chess.com games need the network.
+- `docs/SELF-HOSTING.md`: any static web server (no Node on the server), Caddy and nginx examples.

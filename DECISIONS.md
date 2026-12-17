@@ -181,7 +181,7 @@ Small decisions made without asking, newest last. Change any of them freely.
   header fits 375 px.
 
 ## Stage 8: opening trainer
-- Curated catalogue (`scripts/openings-catalogue.ts`, 18 openings, 9 per colour, 1–3 lines each, my own wording). `scripts/build-opening-trees.ts` replays every line with chess.js, merges them into trees, stops on two different own moves in one position, and checks every move with Stockfish (300k nodes; own moves losing more than 0.05 expected points stop the build). Output `public/openings/` is committed (about 80 KB).
+- Curated catalogue (`scripts/openings-catalogue.ts`, 18 openings, 9 per colour, 1–3 lines each, my own wording). `scripts/build-opening-trees.ts` replays every line with chess.js, merges them into trees, stops on two different own moves in one position, and checks every move with Stockfish (300k nodes; own moves losing more than 0.05 expected points stop the build). Output `public/openings/` is committed (about 40 KB).
 - Learn flow per line: watch it once (skippable), then play my side; wrong move is taken back and the right one shown. A learned line enters the schedule at box 0. Practice grades only due positions: right first try → one box up, wrong or "Show move" → box 0.
 - Boxes: 0 now, 1 → 1 day, 2 → 3, 3 → 7, 4 → 21, 5 → 60. Progress = positions in box ≥ 2 / all my positions. At most 3 new lines per day (local date).
 - Dropped on purpose to stay minimal: the "you play this" mark from the user's games; opponent branches only come from the curated lines.
@@ -192,3 +192,13 @@ Small decisions made without asking, newest last. Change any of them freely.
 - The app is now **Brotboard** (user's choice). Logo: a pixel-art toast rook with a cat face (48×48 grid, own drawing, `public/icon.svg`, PNGs via `scripts/make-icons.mjs`). Not chess.com art.
 - Only visible names changed. Internal names stay (`kibitz` IndexedDB, `kibitz.*` localStorage keys, `kibitz-*` caches, repo, workers.dev URL, `kibitz-extension.zip`) so nothing stored on the phone is lost and the deployment keeps working.
 - Share sheet label: a web manifest has no separate label for the share target; Android shows the app name. `name` is now "Review in Brotboard" and `short_name` stays "Brotboard" (home screen). Whether the share sheet uses `name` or `short_name` depends on the Android version and could not be tested here.
+
+## Performance and offline (after stage 8)
+- Measured with Playwright, 375 px, CPU slowed 4×, 1.6 Mbit/s and 150 ms latency, gzip like a normal web server. First open: 2.16 s → 1.62 s until the first screen, 269 KB → 156 KB downloaded. Later opens: about 0.4 s, nothing downloaded (unchanged, from the service worker). Fully offline-ready (precache done): 18.1 s → 12.2 s.
+- The opening book (`src/scoring/openings.json`, about 105 KB compressed) is now its own chunk, loaded by `loadBook()` before a game is analysed. `bookName` throws if it was not loaded, so a missing load can never quietly drop the Book labels. Node scripts and Vitest (`src/testSetup.ts`) call `loadBook()` first.
+- Train, puzzles, openings, the sharing page and `#check` are lazy chunks. They are precached, so they still open offline.
+- The service worker precaches four files at a time instead of one by one, and now also the opening trees (`openings/*.json`, about 40 KB), so the opening trainer works offline.
+- Puzzles: the Train screen quietly stores one chunk per 50-point bucket within ±125 of my rating when it is missing (about 6 small files once, then only when the rating moves). Offline, the picker skips chunks it cannot load. So puzzles work offline after one online visit to Train.
+- `/assets/*` gets `immutable` cache headers (file names carry a hash).
+- Kept on purpose: react-chessboard and React itself (most of the remaining 143 KB); replacing them is a rewrite for a few tenths of a second, and later opens are from the cache anyway.
+- Self-hosting: the app is static files only; `docs/SELF-HOSTING.md` has Caddy and nginx settings. Not verified on the user's server.
