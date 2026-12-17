@@ -6,6 +6,7 @@
  *   npx tsx scripts/calibrate.ts --api --set accuracy.b=0.04   try values (no files written)
  *   npx tsx scripts/calibrate.ts --api --tune             coordinate search on TRAIN only (prints, writes nothing)
  *   options: --threads 4
+ *            --extra   also score the held-out games in calibration/api/extra.json (never tuned on)
  *
  * Game selection and split (fixed before any tuning):
  *   - the 17 newest games of julian_nds, the 17 newest of stokbrot, the 16 newest of magnuscarlsen
@@ -41,7 +42,7 @@ const sets = argv.flatMap((a, i) => (a === '--set' && argv[i + 1] ? [argv[i + 1]
 const ACCOUNTS: Array<[string, number]> = [['julian_nds', 17], ['stokbrot', 17], ['magnuscarlsen', 16]];
 
 interface ApiGame { url: string; time_class: string; white: { username: string; rating: number }; black: { username: string; rating: number }; accuracies: { white: number; black: number }; pgn: string }
-interface Item { index: number; account: string; split: 'train' | 'test'; api: ApiGame; game: ParsedGame; id: string }
+interface Item { index: number; account: string; split: 'train' | 'test' | 'holdout'; api: ApiGame; game: ParsedGame; id: string }
 
 export function setPath(cfg: ScoringConfig, path: string, value: number): void {
   const keys = path.split('.');
@@ -68,6 +69,19 @@ function loadItems(skipped: string[]): Item[] {
       if (p.game.moves.length < 8) { skipped.push(`${label}: only ${p.game.moves.length} plies`); continue; }
       items.push({ index: idx, account, split: [2, 5, 8].includes(idx % 10) ? 'test' : 'train', api, game: p.game, id });
     }
+  }
+  if (argv.includes('--extra')) {
+    // Held-out set (calibration/api/extra.json, scripts/fetch-extra-games.mjs): never used for tuning.
+    const extra = JSON.parse(readFileSync(join(ROOT, 'calibration/api/extra.json'), 'utf8')) as ApiGame[];
+    extra.forEach((api, idx) => {
+      const id = `extra-${String(idx).padStart(2, '0')}`;
+      const label = `${id} ${api.url.split('/').pop()}`;
+      if (/\[Result "\*"\]/.test(api.pgn)) { skipped.push(`${label}: no result`); return; }
+      const p = parsePgn(api.pgn);
+      if (!p.ok) { skipped.push(`${label}: PGN ${p.reason}`); return; }
+      if (p.game.moves.length < 8) { skipped.push(`${label}: only ${p.game.moves.length} plies`); return; }
+      items.push({ index: idx, account: 'extra', split: 'holdout', api, game: p.game, id });
+    });
   }
   return items;
 }
@@ -170,7 +184,10 @@ function report(title: string, rows: Side[]): string[] {
   const out = [`### ${title}`, '', ...HEAD];
   const train = rows.filter((x) => x.item.split === 'train');
   const test = rows.filter((x) => x.item.split === 'test');
-  out.push(row('Train (all sides)', stats(train)), row('Test (all sides)', stats(test)), row('All', stats(rows)));
+  const holdout = rows.filter((x) => x.item.split === 'holdout');
+  out.push(row('Train (all sides)', stats(train)), row('Test (all sides)', stats(test)));
+  if (holdout.length) out.push(row('Holdout (extra.json)', stats(holdout)));
+  out.push(row('All', stats(rows)));
   for (const [acc] of ACCOUNTS) {
     out.push(row(`${acc} games, train`, stats(train.filter((x) => x.item.account === acc))));
     out.push(row(`${acc} games, test`, stats(test.filter((x) => x.item.account === acc))));
@@ -181,6 +198,13 @@ function report(title: string, rows: Side[]): string[] {
   ];
   out.push('By player rating (train + test):', '', ...HEAD);
   for (const [n, p] of bands) out.push(row(n, stats(rows.filter(p))));
+  out.push('', 'By time class and rating:', '', ...HEAD);
+  for (const tc of ['bullet', 'blitz', 'rapid']) {
+    for (const [n, p] of [['< 1000', (x: Side) => x.rating < 1000], ['≥ 1000', (x: Side) => x.rating >= 1000]] as const) {
+      const sel = rows.filter((x) => x.item.api.time_class === tc && p(x));
+      if (sel.length) out.push(row(`${tc} ${n}`, stats(sel)));
+    }
+  }
   out.push('');
   return out;
 }
