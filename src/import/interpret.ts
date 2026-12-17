@@ -6,7 +6,7 @@ import { parsePgn } from '../game/pgn';
 import type { SharePayload } from '../data/share';
 import type { GameRecord, ParsedGame } from '../shared/types';
 import { normaliseDate, pgnHeader } from './convert';
-import { parseGameLink, type GameLink } from './links';
+import { parseGameLink, parsePlayers, type GameLink } from './links';
 
 export type UnusableReason = 'image' | 'not-a-game' | 'variant' | 'unfinished' | 'illegal' | 'empty' | 'not-found';
 
@@ -57,6 +57,12 @@ export function interpretPgn(text: string, source: GameRecord['source']): Interp
   return { kind: 'pgn', record, game: g };
 }
 
+function withPlayers(link: GameLink, text: string): GameLink {
+  if (link.players) return link;
+  const players = parsePlayers(text);
+  return players ? { ...link, players } : link;
+}
+
 /** Pasted or shared text: a PGN wins over a link inside it; otherwise a chess.com game link; otherwise unusable. */
 export function interpretText(text: string, source: GameRecord['source'] = 'paste'): Interpreted {
   const t = text.trim();
@@ -64,7 +70,7 @@ export function interpretText(text: string, source: GameRecord['source'] = 'past
   const asPgn = interpretPgn(t, source);
   if (asPgn.kind === 'pgn' || (asPgn.kind === 'unusable' && asPgn.reason !== 'not-a-game')) return asPgn;
   const link = parseGameLink(t);
-  if (link) return { kind: 'link', link };
+  if (link) return { kind: 'link', link: withPlayers(link, t) };
   return asPgn;
 }
 
@@ -79,6 +85,8 @@ export function interpretShare(p: SharePayload): Interpreted {
   const parts = [p.text, p.url, p.title].filter((s): s is string => !!s && !!s.trim());
   for (const s of parts) {
     const r = interpretText(s, 'share');
+    // The names may be in the text while the link comes as a separate url.
+    if (r.kind === 'link') return { kind: 'link', link: withPlayers(r.link, parts.join(' ')) };
     if (r.kind !== 'unusable' || (r.reason !== 'not-a-game' && r.reason !== 'empty')) return r;
   }
   if (p.files.some((f) => f.kind === 'image')) return { kind: 'unusable', reason: 'image' };

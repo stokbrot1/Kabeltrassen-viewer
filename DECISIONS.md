@@ -142,3 +142,19 @@ Small decisions made without asking, newest last. Change any of them freely.
   "Update labels quietly". A reload during pass 2 re-analyses (analysis cannot resume).
 - Kept: unreviewed games show no accuracy in the list (chess.com's own accuracy is not shown
   anywhere; Kibitz's numbers only). The ~70 ms flash after adding an account was left as is.
+
+## User feedback round (sounds, badges, sharing others' games)
+
+- **Shared links of other players' games**: chess.com's share text names both players
+  ("A vs B - <link>"). When the link is not in the saved accounts, Kibitz searches those players'
+  public monthly archives, one request at a time: current month, previous month, then older months
+  from the documented `/games/archives` list, up to 8 months. If the first name is unknown (404) it
+  tries the second. While waiting, every 20 s tick also checks the players' current month. A link
+  with player names no longer needs a saved account first. Such games are stored like shared games.
+- **Move sound**: the old sound had a falling sine "boing" plus a long hiss. Now a 30 ms click plus
+  three damped wood resonances (430/1010/2150 Hz, ≤75 ms), no pitch slide; capture = two contacts,
+  check = knock plus a quiet 880 Hz tone. Measured in an offline render: peak ≤0.6, audible 43 ms
+  (move), 79 ms (capture), 114 ms (check). Still synthesised, no sound files.
+- **Label badges**: own glyphs, bolder, disc with a darker lower rim; Excellent is a thumbs-up.
+  On the board the move's two squares take the label colour (55 %), and the badge sits over the
+  square's top-right corner (kept on the board at the top/right edge).

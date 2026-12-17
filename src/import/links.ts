@@ -9,6 +9,14 @@ export interface GameLink {
   url: string;
   gameId: string;
   kind?: 'live' | 'daily';
+  /** Player names from the share text ("A vs B - <link>"), so a game of other players can be found. */
+  players?: string[];
+}
+
+/** "Julian_nds vs PapaSantiSuk" in chess.com's share text → both usernames. */
+export function parsePlayers(text: string): string[] | undefined {
+  const m = /(?:^|[\s:])([A-Za-z0-9][A-Za-z0-9_-]{2,24})\s+vs\.?\s+([A-Za-z0-9][A-Za-z0-9_-]{2,24})(?=$|[\s,.!-])/i.exec(text);
+  return m ? [m[1]!, m[2]!] : undefined;
 }
 
 const HOST = /(?:https?:\/\/)?(?:(?:www|m)\.)?chess\.com/i;

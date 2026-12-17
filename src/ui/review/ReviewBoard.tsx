@@ -72,6 +72,13 @@ function isPromotion(fen: string, from: string, to: string): boolean {
 }
 
 /** The board. Memoised: it re-renders only when what it shows changes, never on report updates. */
+/** The badge sits over the square's top-right corner, but stays on the board at its top and right edges. */
+function badgeClass(square: string, orientation: 'white' | 'black'): string {
+  const right = orientation === 'white' ? square[0] === 'h' : square[0] === 'a';
+  const top = orientation === 'white' ? square[1] === '8' : square[1] === '1';
+  return `rv-badge${right ? ' at-right' : ''}${top ? ' at-top' : ''}`;
+}
+
 export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMove, badge, arrowUci, tone = 'normal', interactive, onMove }: ReviewBoardProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const onMoveRef = useRef(onMove);
@@ -126,6 +133,8 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
       const isLast = !!lastMove && (lastMove.from === square || lastMove.to === square);
       const cls = ['rv-sq'];
       if (isLast) cls.push(`is-last tone-${tone}`);
+      // Like a review board: the move's squares take the colour of its label.
+      if (isLast && tone === 'normal' && badge && badge.square === lastMove.to) cls.push(`lab-${badge.label}`);
       if (square === selected) cls.push('is-selected');
       const isTarget = targets.includes(square);
       return (
@@ -133,14 +142,14 @@ export const ReviewBoard = memo(function ReviewBoard({ fen, orientation, lastMov
           {children}
           {isTarget && <span className="rv-dot" aria-hidden="true" />}
           {badge && badge.square === square && (
-            <span className="rv-badge" data-testid="board-badge" data-label={badge.label}>
+            <span className={badgeClass(square, orientation)} data-testid="board-badge" data-label={badge.label}>
               <LabelIcon label={badge.label} size={24} />
             </span>
           )}
         </div>
       );
     },
-    [lastMove, tone, selected, targets, badge],
+    [lastMove, tone, selected, targets, badge, orientation],
   );
 
   const arrows = useMemo<Arrow[]>(() => (arrowUci ? [{ startSquare: arrowUci.slice(0, 2), endSquare: arrowUci.slice(2, 4), color: ARROW_COLOR }] : []), [arrowUci]);

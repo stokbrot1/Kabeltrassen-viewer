@@ -265,6 +265,7 @@ footer { margin-top: 20px; text-align: center; }
 .sum-count.is-pending { color: var(--muted); opacity: 0.4; cursor: default; }
 .sum-icon { display: grid; place-items: center; }
 .label-icon { display: block; }
+.label-glyph { filter: drop-shadow(0 0.7px 0 rgba(0, 0, 0, 0.28)); }
 .sum-expand { height: 34px; }
 .sum-expand-btn {
   grid-column: 3; justify-self: center; width: 52px; height: 44px; margin: -5px 0; display: grid; place-items: center;
@@ -344,8 +345,22 @@ footer { margin-top: 20px; text-align: center; }
 .rv-sq.is-last.tone-right { box-shadow: inset 0 0 0 100vmax var(--sq-right); }
 .rv-sq.is-selected { box-shadow: inset 0 0 0 100vmax rgba(255, 235, 60, 0.6); }
 .rv-dot { position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--sq-dot); pointer-events: none; }
-.rv-badge { position: absolute; top: -2%; right: -2%; width: 42%; height: 42%; z-index: 12; pointer-events: none; animation: rv-pop 200ms ease both; }
-.rv-badge .label-icon { width: 100%; height: 100%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+.rv-sq[class*=' lab-'] { box-shadow: inset 0 0 0 100vmax var(--lab-sq); }
+.rv-sq.lab-brilliant { --lab-sq: color-mix(in srgb, var(--l-brilliant) 55%, transparent); }
+.rv-sq.lab-great { --lab-sq: color-mix(in srgb, var(--l-great) 55%, transparent); }
+.rv-sq.lab-best { --lab-sq: color-mix(in srgb, var(--l-best) 55%, transparent); }
+.rv-sq.lab-excellent { --lab-sq: color-mix(in srgb, var(--l-excellent) 55%, transparent); }
+.rv-sq.lab-good { --lab-sq: color-mix(in srgb, var(--l-good) 55%, transparent); }
+.rv-sq.lab-book { --lab-sq: color-mix(in srgb, var(--l-book) 55%, transparent); }
+.rv-sq.lab-inaccuracy { --lab-sq: color-mix(in srgb, var(--l-inaccuracy) 55%, transparent); }
+.rv-sq.lab-mistake { --lab-sq: color-mix(in srgb, var(--l-mistake) 55%, transparent); }
+.rv-sq.lab-miss { --lab-sq: color-mix(in srgb, var(--l-miss) 55%, transparent); }
+.rv-sq.lab-blunder { --lab-sq: color-mix(in srgb, var(--l-blunder) 55%, transparent); }
+.rv-sq.lab-forced { --lab-sq: color-mix(in srgb, var(--l-forced) 55%, transparent); }
+.rv-badge { position: absolute; top: -17%; right: -17%; width: 50%; height: 50%; z-index: 12; pointer-events: none; animation: rv-pop 200ms ease both; }
+.rv-badge.at-right { right: 0; }
+.rv-badge.at-top { top: 0; }
+.rv-badge .label-icon { width: 100%; height: 100%; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); }
 @keyframes rv-pop { from { transform: scale(0.4); opacity: 0; } }
 .rv-evalbar { position: relative; width: var(--bar-w); flex: none; border-radius: 3px; overflow: hidden; background: var(--bar-black); }
 .rv-evalbar-fill { position: absolute; inset: 0; background: var(--bar-white); transform-origin: bottom center; transition: transform 380ms ease-out; }

@@ -116,6 +116,18 @@ Read this first in every session. Then `CLAUDE.md`, then the relevant part of `S
 - [ ] Calibration: mean difference 6.5 points on test games, only 36% of sides within 3 points.
   The reference game is within 3 for both sides (91.9 vs 91.6, 79.0 vs 80.6).
 
+## Next: training (planned)
+
+`PLAN-TRAINING.md` plans stages 7 (rated puzzles) and 8 (learning new openings). Insights: not now.
+Not started: wait until the user says which stages to build.
+
+## Feedback round (Dec 17)
+
+- Sharing a game of other players (or an older one) now finds it via the player names in the share text.
+- New softer move sound; review-board style label badges and tinted squares.
+- Checks: vitest 240 passed, Playwright 110 passed / 2 skipped; screenshots at 375 px and 1280 px.
+- Not testable here: the real chess.com API (this server gets 403 from api.chess.com); the user tests on the phone.
+
 ## Stage 6: desktop extension (built, needs the user's test)
 
 ### Finished

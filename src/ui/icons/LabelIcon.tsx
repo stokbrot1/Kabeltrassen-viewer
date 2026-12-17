@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import type { Label } from '../../shared/types';
 
-/** Own artwork: a filled disc in the label colour with a white glyph. 24×24 grid. */
+/**
+ * Own artwork: a disc in the label colour with a darker lower rim (a little depth, as on review
+ * boards) and a bold white glyph with a soft shadow. 24×24 grid.
+ */
 
 const STROKE = { fill: 'none', stroke: '#fff', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
@@ -38,22 +41,28 @@ function star(points: number, outer: number, inner: number): string {
 }
 
 const GLYPHS: Record<Label, () => ReactNode> = {
-  brilliant: () => [bang(9.2, 2.6), bang(14.8, 2.6)],
-  great: () => bang(12, 2.9),
+  brilliant: () => [bang(9, 3), bang(15, 3)],
+  great: () => bang(12, 3.3),
   best: () => <polygon points={star(5, 6.8, 2.9)} fill="#fff" stroke="#fff" strokeWidth={1} strokeLinejoin="round" />,
-  excellent: () => <polygon points={star(4, 6.8, 2.2)} fill="#fff" stroke="#fff" strokeWidth={0.8} strokeLinejoin="round" />,
-  good: () => <path d="M7.2 12.6 L10.6 15.9 L16.9 8.6" {...STROKE} strokeWidth={2.8} />,
+  // A thumbs-up: cuff on the left, hand with the thumb raised.
+  excellent: () => (
+    <g fill="#fff" stroke="#fff" strokeLinejoin="round">
+      <rect x="5.6" y="11" width="3" height="7" rx="0.8" strokeWidth={0.8} />
+      <path d="M9.8 11.2 L12.6 6.4 C13.3 5.4 14.9 5.9 14.6 7.3 L14 10.2 H17.4 C18.4 10.2 19 11.1 18.7 12 L17.3 16.9 C17.1 17.6 16.5 18 15.8 18 H9.8 Z" strokeWidth={1} />
+    </g>
+  ),
+  good: () => <path d="M7 12.6 L10.5 16 L17 8.4" {...STROKE} strokeWidth={3.2} />,
   book: () => (
     <g {...STROKE} strokeWidth={1.8}>
       <path d="M5.8 8 C8 7 10.2 7.2 12 8.6 C13.8 7.2 16 7 18.2 8 V16.6 C16 15.8 13.8 15.9 12 17.2 C10.2 15.9 8 15.8 5.8 16.6 Z" />
       <path d="M12 8.6 V17" />
     </g>
   ),
-  inaccuracy: () => [query(9.4, 2.6, 2.3), bang(15.6, 2.4)],
-  mistake: () => query(12, 3.1, 2.7),
-  miss: () => <path d="M8.3 8.3 L15.7 15.7 M15.7 8.3 L8.3 15.7" {...STROKE} strokeWidth={2.9} />,
-  blunder: () => [query(8.7, 2.5, 2.3), query(15.3, 2.5, 2.3)],
-  forced: () => <path d="M6.8 12 H16.6 M12.9 8.2 L16.8 12 L12.9 15.8" {...STROKE} strokeWidth={2.6} />,
+  inaccuracy: () => [query(9.2, 2.6, 2.7), bang(15.8, 2.8)],
+  mistake: () => query(12, 3.2, 3.1),
+  miss: () => <path d="M8.3 8.3 L15.7 15.7 M15.7 8.3 L8.3 15.7" {...STROKE} strokeWidth={3.3} />,
+  blunder: () => [query(8.5, 2.5, 2.7), query(15.5, 2.5, 2.7)],
+  forced: () => <path d="M6.8 12 H16.6 M12.9 8.2 L16.8 12 L12.9 15.8" {...STROKE} strokeWidth={3} />,
 };
 
 export function LabelIcon({ label, size = 28, className }: { label: Label; size?: number; className?: string }) {
@@ -67,8 +76,9 @@ export function LabelIcon({ label, size = 28, className }: { label: Label; size?
       focusable="false"
       data-label={label}
     >
-      <circle cx="12" cy="12" r="12" fill={`var(--l-${label})`} />
-      {GLYPHS[label]()}
+      <circle cx="12" cy="12" r="12" fill={`color-mix(in srgb, var(--l-${label}) 72%, #000)`} />
+      <circle cx="12" cy="11.4" r="11.4" fill={`var(--l-${label})`} />
+      <g className="label-glyph">{GLYPHS[label]()}</g>
     </svg>
   );
 }
