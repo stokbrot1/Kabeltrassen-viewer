@@ -47,28 +47,18 @@ export function PlayIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-/** The app mark: a chunky "K" on a pressable green tile, set a little off-square (same artwork as public/icon.svg). */
+/** The app mark: the toast rook with the cat face (same artwork as public/icon.svg). */
 export function AppMark({ size = 32 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false" className="app-mark">
-      <rect width="512" height="512" rx="96" fill="#45753c" />
-      <rect width="512" height="472" rx="96" fill="#81b64c" />
-      <g transform="rotate(-5 256 236)" fill="none" stroke="#fff" strokeWidth="76">
-        <path d="M168 96 V376" />
-        <path d="M348 96 L222 240" />
-        <path d="M262 214 L360 376" />
-      </g>
-    </svg>
-  );
+  return <img src={`${import.meta.env.BASE_URL}icon.svg`} width={size} height={size} alt="" aria-hidden="true" className="app-mark" draggable={false} />;
 }
 
 /** Lowercase, slightly tilted word with a green block after it. */
 export function Wordmark({ size = 24 }: { size?: number }) {
   return (
     <span className="wordmark" style={{ fontSize: size }}>
-      <span aria-hidden="true">kibitz</span>
+      <span aria-hidden="true">brotboard</span>
       <i aria-hidden="true" />
-      <span className="visually-hidden">Kibitz</span>
+      <span className="visually-hidden">Brotboard</span>
     </span>
   );
 }

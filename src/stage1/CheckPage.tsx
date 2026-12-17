@@ -12,7 +12,7 @@ export function CheckPage() {
       <header className="top">
         <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={36} height={36} />
         <div>
-          <h1>Kibitz</h1>
+          <h1>Brotboard</h1>
           <p className="muted small">Stage 1 · connection and engine check</p>
         </div>
       </header>

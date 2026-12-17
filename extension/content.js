@@ -16,7 +16,7 @@
     b.type = 'button';
     b.className = 'kibitz-btn kibitz-' + place;
     b.setAttribute(MARK, place);
-    b.title = 'Review in Kibitz';
+    b.title = 'Review in Brotboard';
     var img = document.createElement('img');
     img.src = ICON;
     img.alt = '';

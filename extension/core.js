@@ -109,7 +109,7 @@
   }
 
   var MESSAGES = {
-    notFound: 'Kibitz: no game found on this page. chess.com may have changed it. Copy the PGN (Share → PGN) and tap Paste in Kibitz.',
+    notFound: 'Brotboard: no game found on this page. chess.com may have changed it. Copy the PGN (Share → PGN) and tap Paste in Kibitz.',
   };
 
   g.KibitzCore = {
