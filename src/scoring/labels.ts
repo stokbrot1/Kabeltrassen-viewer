@@ -4,7 +4,8 @@
  *
  *   1. Forced     exactly one legal move
  *   2. Book       position after the move is in the opening book and all earlier moves were book
- *   3. Brilliant  best or nearly best, a real piece sacrifice (SEE), position after ≥ 0.50,
+ *   3. Brilliant  best or nearly best, a real piece sacrifice (SEE, plus one ply: taking must not
+ *                 lose more elsewhere), position after ≥ 0.50,
  *                 best alternative below 0.95 (more generous at low ratings)
  *   4. Great      the engine's first choice, critical: the best alternative is ≥ 0.10 worse or
  *                 falls into a worse category (losing / equal / winning); no recaptures,

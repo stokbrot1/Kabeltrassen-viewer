@@ -57,7 +57,10 @@ export interface SacrificeInfo {
  * After the move, the opponent's best static exchange against any of the
  * mover's pieces (worth at least `minPieceValue`) is compared with what the
  * move itself captured. A defended trade nets 0; a recapture nets ≥ 0;
- * leaving a piece en prise or capturing into a losing exchange is a sacrifice.
+ * putting a piece en prise, uncovering one, or capturing into a losing
+ * exchange is a sacrifice. A piece whose capture lets the mover win as much
+ * back at once (the taker walks into a bigger capture elsewhere, e.g. the
+ * move attacked the queen that pins the defender) is not offered at all.
  */
 export function sacrificeInfo(fenBefore: string, uci: string, cfg: ScoringConfig = SCORING_CONFIG): SacrificeInfo {
   // Depends only on the position and config, never on engine results: compute once per move.
@@ -85,12 +88,18 @@ function computeSacrificeInfo(fenBefore: string, uci: string, cfg: ScoringConfig
   const promo = played.promotion ? (PIECE_VALUE[played.promotion] ?? 0) - 1 : 0;
   if (chess.isGameOver()) return { netLoss: -captured, isSacrifice: false };
 
+  let threats: Map<string, number> | undefined;
   let bestGain = 0;
   let bestSquare: string | undefined;
   for (const row of chess.board()) {
     for (const p of row) {
       if (!p || p.color !== mover || (PIECE_VALUE[p.type] ?? 0) < cfg.brilliant.minPieceValue || p.type === 'k') continue;
-      const g = seeRec(chess, p.square, 0);
+      let g = seeRec(chess, p.square, 0);
+      // Only a loss that would make this a sacrifice needs the deeper (slower) check.
+      if (g > bestGain && g - captured - promo >= cfg.brilliant.minSacrifice) {
+        threats ??= moverThreats(chess);
+        if (threats.size > 0) g = Math.min(g, takeGain(chess, p.square, threats));
+      }
       if (g > bestGain) {
         bestGain = g;
         bestSquare = p.square;
@@ -99,4 +108,58 @@ function computeSacrificeInfo(fenBefore: string, uci: string, cfg: ScoringConfig
   }
   const netLoss = bestGain - captured - promo;
   return { netLoss, ...(bestSquare ? { square: bestSquare } : {}), isSacrifice: netLoss >= cfg.brilliant.minSacrifice };
+}
+
+/**
+ * What the mover already threatens after the move: for each opponent piece,
+ * the material the mover would win by taking it if it were the mover's turn
+ * again (a null move). Empty when the opponent is in check (no such position).
+ */
+function moverThreats(after: Chess): Map<string, number> {
+  const out = new Map<string, number>();
+  if (after.inCheck()) return out;
+  const parts = after.fen().split(' ');
+  parts[1] = parts[1] === 'w' ? 'b' : 'w';
+  parts[3] = '-';
+  let nul: Chess;
+  try {
+    nul = new Chess(parts.join(' '));
+  } catch {
+    return out;
+  }
+  for (const row of nul.board()) {
+    for (const q of row) {
+      if (!q || q.color === nul.turn()) continue;
+      const g = seeRec(nul, q.square, 0);
+      if (g > 0) out.set(q.square, g);
+    }
+  }
+  return out;
+}
+
+/**
+ * What the opponent (to move in `chess`) really wins by taking on `sq`: the
+ * best capture on `sq`, minus what the mover then wins with a threat that the
+ * move had already made (`threats`). So a piece that only "hangs" while a
+ * bigger piece of the taker is attacked anyway (the move hit the queen that
+ * pins the defender) is not offered. Captures that open up a new target
+ * (deflection: Ra7 Qxa7 Qxe8#) still count as a real sacrifice.
+ */
+function takeGain(chess: Chess, sq: string, threats: Map<string, number>): number {
+  const target = chess.get(sq as Square);
+  if (!target) return 0;
+  let best = 0;
+  for (const c of capturesOn(chess, sq)) {
+    const promo = c.promotion ? (PIECE_VALUE[c.promotion] ?? 0) - 1 : 0;
+    chess.move(c);
+    let reply = chess.isGameOver() ? 0 : seeRec(chess, sq, 0);
+    if (!chess.isGameOver()) {
+      for (const [t, before] of threats) {
+        if (t !== sq && t !== c.from) reply = Math.max(reply, Math.min(before, seeRec(chess, t, 0)));
+      }
+    }
+    chess.undo();
+    best = Math.max(best, (PIECE_VALUE[target.type] ?? 0) + promo - reply);
+  }
+  return best;
 }
