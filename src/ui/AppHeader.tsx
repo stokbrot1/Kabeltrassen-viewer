@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { PasteIcon, Wordmark } from './icons/UiIcons';
+import { PasteIcon, TrainIcon, Wordmark } from './icons/UiIcons';
 
 export type MainTab = 'summary' | 'games';
 
@@ -11,6 +11,8 @@ export interface HeaderNav {
   onTab(tab: MainTab): void;
   /** No game to summarise yet. */
   summaryDisabled?: boolean;
+  /** Opens the Train screen (puzzles, openings). */
+  onTrain?(): void;
 }
 
 /**
@@ -52,6 +54,12 @@ export function AppHeader({ onPaste, progress, busy, nav }: { onPaste(): void; p
             <Wordmark size={22} />
           </div>
         )}
+        {nav?.onTrain ? (
+          <button type="button" className="kz-btn kz-btn-quiet kz-train" onClick={nav.onTrain} data-testid="train-button" aria-label="Train">
+            <TrainIcon size={18} />
+            <span className="kz-train-text">Train</span>
+          </button>
+        ) : null}
         <button type="button" className="kz-btn kz-btn-quiet kz-paste" onClick={onPaste} data-testid="paste-button" aria-label="Paste a game">
           <PasteIcon size={18} />
           <span className="kz-paste-text">Paste</span>

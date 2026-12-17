@@ -330,7 +330,7 @@ Cloudflare Pages is connected to this GitHub repository. Pushing to `main` updat
 
 ## Rules
 
-- Nothing beyond this spec: no settings page beyond the account menu and sharing steps, no puzzles, bots, chat or statistics dashboard.
+- Nothing beyond this spec: no settings page beyond the account menu and sharing steps, no bots, chat or statistics dashboard. Rated puzzles and the opening trainer exist only as described in `PLAN-TRAINING.md`.
 - Make small commits. Fix failing tests instead of skipping them.
 - Stockfish is GPL-3.0. Keep its licence file and link its source in the README.
 - Ask me only for something you cannot do yourself, such as changing something in Cloudflare or testing on my phone.

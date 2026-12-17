@@ -15,6 +15,8 @@ import { ReviewScreen } from './ui/review/ReviewScreen';
 import { firstPlyWith, parseReviewRoute } from './ui/review/reviewModel';
 import { SharingPage } from './ui/SharingPage';
 import { Splash } from './ui/Splash';
+import { PuzzleScreen } from './ui/train/PuzzleScreen';
+import { TrainScreen } from './ui/train/TrainScreen';
 import { SummaryScreen } from './ui/SummaryScreen';
 import { WaitingScreen } from './ui/WaitingScreen';
 
@@ -213,8 +215,14 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
     </>
   );
 
-  // First open (also when a shared link needs the username first).
   const needAccount = incoming?.kind === 'need-account';
+  // Training does not need an account.
+  if (!needAccount && incoming?.kind !== 'waiting') {
+    if (route === 'train') return <TrainScreen onBack={back} onOpen={(t) => go(`train/${t}`)} />;
+    if (route === 'train/puzzles') return <PuzzleScreen onBack={() => go('train')} />;
+  }
+
+  // First open (also when a shared link needs the username first).
   if ((accounts.length === 0 && (needAccount || (!record && route !== 'sharing')))) {
     return (
       <>
@@ -265,6 +273,7 @@ function Ready({ library, route, go, back }: { library: Library; route: string; 
     tab,
     onTab,
     summaryDisabled: !game,
+    onTrain: () => go('train'),
   };
 
   if (tab === 'games') {

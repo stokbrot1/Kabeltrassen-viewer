@@ -158,3 +158,24 @@ Small decisions made without asking, newest last. Change any of them freely.
 - **Label badges**: own glyphs, bolder, disc with a darker lower rim; Excellent is a thumbs-up.
   On the board the move's two squares take the label colour (55 %), and the badge sits over the
   square's top-right corner (kept on the board at the top/right edge).
+
+## Stage 7: rated puzzles
+
+- **Data**: Lichess puzzle database (CC0). `scripts/build-puzzles.ts` keeps popularity ≥ 85, plays ≥ 300,
+  rating deviation ≤ 90, at most 8 moves (even length), rating 400–2799; per 50-point bucket at most 4,000
+  puzzles (600–1799) or 2,500 (others), chosen by a stable id hash. Result: 153,683 puzzles in 332 chunk
+  files of 500 (about 19 MB), committed. Chunks are loaded one at a time and kept in the Cache API
+  (`kibitz-train`), so visited chunks work offline. The service worker does not precache them (json is
+  not in its glob).
+- **Lichess file format**: the `.zst` is written in blocks, each preceded by a skippable frame holding the
+  next frame's size. Node's stream decoder stops there, so the script cuts the blocks out itself.
+- **Rating**: Glicko-2, start 1000, RD 250 (350 made the first puzzle move the rating by ±220), RD floor 60,
+  puzzle RD 75, one game per rating period. Only the first attempt counts; "Show solution" counts as a
+  miss; Retry is not rated. Verified against Glickman's worked example.
+- **Next puzzle**: random target within ±100 of my rating, nearest bucket first, never a seen id (kept in
+  `meta` as `train.puzzle`).
+- **No skip while solving**: only "Show solution" (a miss). Otherwise the rating could be farmed by
+  skipping hard puzzles.
+- Wrong move: it is shown for 650 ms, then the position returns with the solution arrow.
+- The Train button shows its word only from 480 px; below that Train and Paste are icon-only so the
+  header fits 375 px.
