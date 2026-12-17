@@ -19,6 +19,8 @@ export function encodeRow(p: PuzzleRow): PuzzleRowJson {
 export interface PuzzleSourceDeps {
   /** GET a JSON file (relative to the app root, e.g. `puzzles/index.json`). */
   getJson(path: string): Promise<unknown>;
+  /** Whether a file is already stored locally (used by `warm`); missing means "no". */
+  has?(path: string): Promise<boolean>;
   rng?(): number;
 }
 
@@ -27,7 +29,12 @@ export interface PuzzleSource {
   chunk(bucket: number, n: number): Promise<PuzzleRow[]>;
   /** An unseen puzzle near `rating` (±100 at random), or null when none is left in reach. */
   next(rating: number, seen: ReadonlySet<string>): Promise<PuzzleRow | null>;
+  /** Stores one chunk of every bucket near `rating` that has none yet, so puzzles work offline. */
+  warm(rating: number): Promise<void>;
 }
+
+/** `warm` covers buckets whose centre is this close to the rating (the picker aims at ±100). */
+const WARM_DISTANCE = 125;
 
 /** How many buckets away from the target the picker looks before giving up. */
 const MAX_BUCKET_DISTANCE = 40;
@@ -71,6 +78,7 @@ export function createPuzzleSource(deps: PuzzleSourceDeps): PuzzleSource {
     const size = idx.bucketSize;
     const starts = Object.keys(idx.buckets).map(Number).sort((a, b) => a - b);
     if (starts.length === 0) return null;
+    let failed: unknown;
     const target = rating + (rng() * 200 - 100);
     // Buckets by distance from the target (centre of the bucket), nearest first.
     const order = starts
@@ -82,15 +90,44 @@ export function createPuzzleSource(deps: PuzzleSourceDeps): PuzzleSource {
       const count = idx.buckets[String(b)] ?? 0;
       const ns = shuffle(Array.from({ length: count }, (_, i) => i));
       for (const n of ns) {
-        const rows = await chunk(b, n);
+        let rows: PuzzleRow[];
+        try {
+          rows = await chunk(b, n);
+        } catch (e) {
+          // Offline, only stored chunks load: try the others before giving up.
+          failed = e;
+          continue;
+        }
         const fresh = rows.filter((r) => !seen.has(r.id));
         if (fresh.length) return fresh[Math.floor(rng() * fresh.length)]!;
       }
     }
+    if (failed !== undefined) throw failed;
     return null;
   }
 
-  return { index, chunk, next };
+  async function warm(rating: number): Promise<void> {
+    const has = deps.has;
+    if (!has) return;
+    const idx = await index();
+    for (const [start, count] of Object.entries(idx.buckets)) {
+      const b = Number(start);
+      if (count <= 0 || Math.abs(b + idx.bucketSize / 2 - rating) > WARM_DISTANCE) continue;
+      const stored = await Promise.all(Array.from({ length: count }, (_, n) => has(`puzzles/${b}/${n}.json`)));
+      if (!stored.includes(true)) await chunk(b, Math.floor(rng() * count));
+    }
+  }
+
+  return { index, chunk, next, warm };
+}
+
+/** Browser: whether a file is in the Cache API store that `browserGetJson` fills. */
+export function browserHas(cacheName = 'kibitz-train'): (path: string) => Promise<boolean> {
+  return async (path) => {
+    if (typeof caches === 'undefined') return true; // nothing to fill: never fetch ahead
+    const cache = await caches.open(cacheName).catch(() => null);
+    return cache ? (await cache.match(new URL(path, document.baseURI).href)) !== undefined : true;
+  };
 }
 
 /** Browser: GET with the Cache API in front (a visited file works offline). */
