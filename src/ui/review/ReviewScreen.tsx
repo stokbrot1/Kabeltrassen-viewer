@@ -138,7 +138,7 @@ export function ReviewScreen({ game, report, progress, analysing, orientation, i
   const clocks = useMemo(() => hasClocks(game), [game]);
 
   useEffect(() => {
-    for (const c of PIECE_CODES) new Image().src = `/pieces/cburnett/${c}.svg`;
+    for (const c of PIECE_CODES) new Image().src = `/pieces/california/${c}.svg`;
   }, []);
 
   useEffect(() => {

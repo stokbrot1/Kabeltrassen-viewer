@@ -1,6 +1,6 @@
 import type { PieceRenderObject } from 'react-chessboard';
 
-/** The cburnett set (Colin M.L. Burnett, GPLv2+ / CC BY-SA 3.0), see licenses/pieces-cburnett.md. */
+/** The "california" set (Jerry S., CC BY-NC-SA 4.0), see licenses/pieces-california.md. */
 const CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'] as const;
 
 export const PIECES: PieceRenderObject = Object.fromEntries(
@@ -8,7 +8,7 @@ export const PIECES: PieceRenderObject = Object.fromEntries(
     code,
     (props?: { svgStyle?: React.CSSProperties }) => (
       <img
-        src={`/pieces/cburnett/${code}.svg`}
+        src={`/pieces/california/${code}.svg`}
         alt=""
         draggable={false}
         className="rv-piece"
