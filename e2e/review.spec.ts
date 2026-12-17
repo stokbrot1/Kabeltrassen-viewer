@@ -151,6 +151,13 @@ test('free exploration shows an evaluation, and one tap returns to the game', as
   await page.locator('[data-square="e7"]').click();
   await page.locator('[data-square="e5"]').click();
   await expect(page.getByTestId('explore-card')).toContainText('e5');
+  // Own moves get labels like the game's moves.
+  await expect(page.getByTestId('explore-card')).toHaveAttribute('data-label', 'book', { timeout: 30_000 });
+  await expect(page.getByTestId('explore-label')).toContainText('1… e5 is a book move');
+  await page.locator('[data-square="f1"]').click();
+  await page.locator('[data-square="a6"]').click(); // hangs the bishop
+  await expect(page.getByTestId('explore-card')).toHaveAttribute('data-label', /^(mistake|blunder)$/, { timeout: 30_000 });
+  await expect(page.getByTestId('board-badge')).toHaveAttribute('data-label', /^(mistake|blunder)$/);
   await page.getByTestId('back-to-game').click();
   await expect(review(page)).toHaveAttribute('data-mode', 'game');
   await expect(review(page)).toHaveAttribute('data-ply', '-1');

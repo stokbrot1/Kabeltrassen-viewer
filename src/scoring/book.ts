@@ -32,6 +32,11 @@ export function loadBook(): Promise<void> {
   return loading;
 }
 
+/** True once `loadBook()` has finished. */
+export function bookLoaded(): boolean {
+  return DATA !== null;
+}
+
 /** cyrb53 string hash (public domain), 53 bits. */
 export function hash53(str: string, seed = 0): number {
   let h1 = 0xdeadbeef ^ seed;
