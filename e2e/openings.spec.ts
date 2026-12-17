@@ -77,6 +77,25 @@ test.describe('openings', () => {
     await expect(page.getByTestId('opening-practise')).toContainText('1 due');
   });
 
+  test('repeat: with nothing due a learned line can still be played again', async ({ page }) => {
+    await startItalian(page);
+    await page.getByTestId('opening-skip').click();
+    await playOut(page);
+    await page.getByTestId('opening-done').click();
+    await page.getByTestId('opening-practise').click();
+    await playOut(page);
+    await expect(page.getByTestId('opening-result')).toContainText('All');
+    await page.getByTestId('opening-done').click();
+    // Nothing is due now: the button turns into Repeat instead of going grey.
+    await expect(page.getByTestId('opening-practise')).toHaveCount(0);
+    await page.getByTestId('opening-repeat').click();
+    await expect(run(page)).toHaveAttribute('data-mode', 'repeat');
+    await playOut(page);
+    await expect(page.getByTestId('opening-result')).toContainText('All');
+    await page.getByTestId('opening-next').click();
+    await expect(run(page)).toHaveAttribute('data-phase', 'play');
+  });
+
   test('a tap that wobbles into a tiny drag does not lock the board', async ({ page }, info) => {
     test.skip(!info.project.use.hasTouch, 'touch only');
     await startItalian(page);

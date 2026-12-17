@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Line } from '../../train/openingTree';
-import { pickLine, nextToLearn } from '../../train/openingDrill';
+import { pickLine, pickRepeat, repeatKey, nextToLearn } from '../../train/openingDrill';
 import { gradePosition, markLearned, newLeft } from '../../train/openingState';
 import { isDue } from '../../train/schedule';
 import { applyUci } from '../../train/puzzleRules';
@@ -40,8 +40,11 @@ const WRONG_MS = 650;
 
 const sq = (uci: string) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4) });
 
+/** learn: watch, then play a new line. practise: due positions, graded. repeat: any learned line, nothing saved. */
+export type RunMode = 'learn' | 'practise' | 'repeat';
+
 export interface OpeningRunProps {
-  mode: 'learn' | 'practise';
+  mode: RunMode;
   entries: RunEntry[];
   initial: OpeningState;
   /** Learn mode: start with this line (the first one not learned yet when omitted). */
@@ -63,6 +66,9 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
   vRef.current = v;
   const graded = useRef<Set<string>>(new Set());
   const lastLine = useRef<string | undefined>(undefined);
+  /** Repeat: lines already played in this round. */
+  const repeated = useRef<Set<string>>(new Set());
+  const lastKey = useRef<string | undefined>(undefined);
 
   const later = useCallback((ms: number, fn: () => void) => {
     const t = token.current;
@@ -95,6 +101,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
         // The line is over.
         if (mode === 'learn') save(markLearned(st.current, entry.tree.id, line, now()));
         lastLine.current = line.id;
+        lastKey.current = repeatKey(entry.tree.id, line.id);
         setV((c) => ({ ...c, phase: 'done', arrow: null, tone: 'right', note: '' }));
         return;
       }
@@ -153,6 +160,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
       const line = e ? nextToLearn(e.lines, s.learned[e.tree.id] ?? []) : null;
       return e && line ? { entry: e, line } : null;
     }
+    if (mode === 'repeat') return pickRepeat(entries, s, repeated.current, lastKey.current);
     let best: { entry: RunEntry; line: Line; due: number } | null = null;
     for (const e of entries) {
       const ids = s.learned[e.tree.id] ?? [];
@@ -169,8 +177,13 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
       setV({ ...EMPTY, phase: 'idle' });
       return;
     }
+    if (mode === 'repeat') {
+      const k = repeatKey(c.entry.tree.id, c.line.id);
+      if (repeated.current.has(k)) repeated.current = new Set();
+      repeated.current.add(k);
+    }
     begin(c.entry, c.line);
-  }, [begin, choose, clearTimers]);
+  }, [begin, choose, clearTimers, mode]);
 
   useEffect(() => {
     alive.current = true;
@@ -188,6 +201,12 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
     if (mode !== 'practise' || graded.current.has(key)) return false;
     const s = st.current.positions[key];
     return !!s && isDue(s, now());
+  };
+  /** Repeat: the first try at each position counts, nothing is saved. */
+  const countable = (key: string) => mode === 'repeat' && !graded.current.has(key);
+  const count = (key: string, correct: boolean) => {
+    graded.current.add(key);
+    setV((c) => ({ ...c, right: c.right + (correct ? 1 : 0), wrong: c.wrong + (correct ? 0 : 1) }));
   };
   const grade = (key: string, correct: boolean) => {
     graded.current.add(key);
@@ -207,6 +226,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
       const i = cur.i;
       if (uci === m.uci) {
         if (gradable(m.key)) grade(m.key, true);
+        else if (countable(m.key)) count(m.key, true);
         playSound(soundForSan(m.san));
         busy.current = true;
         setV((c) => ({ ...c, i: i + 1, fen: m.fenAfter, lastMove: sq(m.uci), arrow: null, tone: 'right', note: m.name ?? '' }));
@@ -216,6 +236,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
       const wrong = applyUci(cur.fen, uci);
       if (!wrong) return;
       if (gradable(m.key)) grade(m.key, false);
+      else if (countable(m.key)) count(m.key, false);
       busy.current = true;
       playSound(soundForSan(wrong.san));
       setV((c) => ({ ...c, fen: wrong.fen, lastMove: sq(wrong.uci), tone: 'wrong', note: 'Not this line.' }));
@@ -224,7 +245,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
         setV((c) => ({ ...c, fen: m.fenBefore, lastMove: i > 0 ? sq(line.moves[i - 1]!.uci) : null, tone: 'normal', arrow: m.uci }));
       });
     },
-    // gradable/grade read refs and props only.
+    // gradable/grade/countable/count read refs and props only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [advance, later],
   );
@@ -234,6 +255,7 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
     const m = cur.line?.moves[cur.i];
     if (!m || !m.mine || cur.phase !== 'play' || busy.current) return;
     if (gradable(m.key)) grade(m.key, false);
+    else if (countable(m.key)) count(m.key, false);
     setV((c) => ({ ...c, arrow: m.uci, note: '' }));
   };
 
@@ -265,7 +287,14 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
   }, [v.line, v.i]);
   const canNext = (v.phase === 'done' || v.phase === 'idle') && choose() !== null;
 
-  const idleText = mode === 'learn' ? (newLeft(st.current, now()) <= 0 ? 'That is enough new lines for today. Come back tomorrow.' : 'You have learned every line of this opening.') : 'Nothing to practise right now. Come back later or learn a new line.';
+  const idleText =
+    mode === 'learn'
+      ? newLeft(st.current, now()) <= 0
+        ? 'That is enough new lines for today. Come back tomorrow.'
+        : 'You have learned every line of this opening.'
+      : mode === 'repeat'
+        ? 'Learn a line first.'
+        : 'Nothing to practise right now. Come back later or learn a new line.';
 
   return (
     <div className="rv tr tr-play" data-testid="opening-run" data-mode={mode} data-phase={v.phase} data-fen={v.fen} data-orientation={color} data-expected={interactive ? expected : ''} data-line={v.line?.id ?? ''} data-opening={tree?.id ?? ''}>
@@ -321,12 +350,14 @@ export function OpeningRun({ mode, entries, initial, onSave, onExit, now = Date.
                   ? 'Well done. It will come back for practice.'
                   : v.wrong === 0
                     ? `All ${v.right} right.`
-                    : `${v.right} right, ${v.wrong} to repeat.`}
+                    : mode === 'repeat'
+                      ? `${v.right} right, ${v.wrong} wrong.`
+                      : `${v.right} right, ${v.wrong} to repeat.`}
               </p>
               <div className="rv-actions">
                 {canNext && (
                   <button type="button" className="kz-btn kz-btn-primary rv-action" onClick={next} data-testid="opening-next">
-                    {mode === 'learn' ? 'Next line' : 'Next'}
+                    {mode === 'practise' ? 'Next' : 'Next line'}
                   </button>
                 )}
                 <button type="button" className="kz-btn kz-btn-quiet rv-action" onClick={onExit} data-testid="opening-done">Done</button>

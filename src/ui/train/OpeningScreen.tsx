@@ -5,9 +5,9 @@ import { dueKeys, freshOpeningState, loadOpeningState, newLeft, OPENING_KEY, pro
 import { enumerateLines, myKeys, type Line } from '../../train/openingTree';
 import type { OpeningState, OpeningTree } from '../../train/types';
 import { BackIcon } from '../review/icons';
-import { OpeningRun, type RunEntry } from './OpeningRun';
+import { OpeningRun, type RunEntry, type RunMode } from './OpeningRun';
 
-type View = { kind: 'list' } | { kind: 'detail'; id: string } | { kind: 'run'; mode: 'learn' | 'practise'; ids: string[]; key: number };
+type View = { kind: 'list' } | { kind: 'detail'; id: string } | { kind: 'run'; mode: RunMode; ids: string[]; key: number };
 
 /** Opening list → one opening → learn a new line or practise what is due. */
 export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?: () => number }) {
@@ -71,7 +71,7 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
     }
   };
 
-  const run = async (mode: 'learn' | 'practise', ids: string[]) => {
+  const run = async (mode: RunMode, ids: string[]) => {
     try {
       const ok = (await Promise.allSettled(ids.map((i) => ensure(i)))).flatMap((r, k) => (r.status === 'fulfilled' ? [ids[k]!] : []));
       if (!ok.length) throw new Error('none');
@@ -140,9 +140,15 @@ export function OpeningScreen({ onBack, now = Date.now }: { onBack(): void; now?
             <button type="button" className="kz-btn kz-btn-primary rv-action" disabled={allLearned || left <= 0} onClick={() => void run('learn', [id])} data-testid="opening-learn">
               {learnedLines === 0 ? 'Learn this opening' : 'Learn a new line'}
             </button>
-            <button type="button" className="kz-btn kz-btn-quiet rv-action" disabled={due === 0} onClick={() => void run('practise', [id])} data-testid="opening-practise">
-              {due ? `Practise · ${due} due` : 'Practise'}
-            </button>
+            {due > 0 || learnedLines === 0 ? (
+              <button type="button" className="kz-btn kz-btn-quiet rv-action" disabled={due === 0} onClick={() => void run('practise', [id])} data-testid="opening-practise">
+                {due ? `Practise · ${due} due` : 'Practise'}
+              </button>
+            ) : (
+              <button type="button" className="kz-btn kz-btn-quiet rv-action" onClick={() => void run('repeat', [id])} data-testid="opening-repeat">
+                Repeat
+              </button>
+            )}
           </div>
           {!allLearned && left <= 0 && <p className="rv-text rv-muted" data-testid="opening-limit">That is enough new lines for today.</p>}
         </section>

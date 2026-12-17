@@ -39,3 +39,24 @@ export function pickLine(lines: Line[], state: OpeningState, now: number, learne
 export function nextToLearn(lines: Line[], learnedIds: string[]): Line | null {
   return lines.find((l) => !learnedIds.includes(l.id)) ?? null;
 }
+
+/** Key of a line across openings (line ids repeat between trees). */
+export const repeatKey = (treeId: string, lineId: string) => `${treeId}:${lineId}`;
+
+/**
+ * Repeat mode: the next learned line not played in this round yet, in tree order.
+ * When the round is over it starts again, but not with the line just played.
+ */
+export function pickRepeat<E extends { tree: { id: string }; lines: Line[] }>(
+  entries: E[],
+  state: OpeningState,
+  played: Set<string>,
+  last?: string,
+): { entry: E; line: Line } | null {
+  const all = entries.flatMap((entry) =>
+    entry.lines.filter((l) => (state.learned[entry.tree.id] ?? []).includes(l.id)).map((line) => ({ entry, line, key: repeatKey(entry.tree.id, line.id) })),
+  );
+  if (!all.length) return null;
+  const pick = all.find((x) => !played.has(x.key)) ?? all.find((x) => x.key !== last) ?? all[0]!;
+  return { entry: pick.entry, line: pick.line };
+}

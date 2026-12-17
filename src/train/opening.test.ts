@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGUE } from '../../scripts/openings-catalogue';
-import { pickLine, nextToLearn } from './openingDrill';
+import { pickLine, pickRepeat, nextToLearn, repeatKey } from './openingDrill';
 import { dueKeys, freshOpeningState, gradePosition, markLearned, newLeft, progress } from './openingState';
 import { enumerateLines, myKeys, positionKey } from './openingTree';
 import { BOX_DAYS, dayKey, grade, isDue, newSchedule } from './schedule';
@@ -115,6 +115,17 @@ describe('drill', () => {
     expect(nextToLearn([a, b], [a.id])?.id).toBe(b.id);
     expect(nextToLearn([a, b], [a.id, b.id])).toBeNull();
     s = freshOpeningState();
+  });
+  it('repeat goes through every learned line, then starts again without the last one', () => {
+    const s = markLearned(markLearned(freshOpeningState(), 't', a, NOW), 't', b, NOW);
+    const entries = [{ tree, lines: [a, b] }];
+    expect(pickRepeat(entries, freshOpeningState(), new Set())).toBeNull();
+    expect(pickRepeat(entries, s, new Set())?.line.id).toBe(a.id);
+    expect(pickRepeat(entries, s, new Set([repeatKey('t', a.id)]))?.line.id).toBe(b.id);
+    const both = new Set([repeatKey('t', a.id), repeatKey('t', b.id)]);
+    expect(pickRepeat(entries, s, both, repeatKey('t', a.id))?.line.id).toBe(b.id);
+    const one = markLearned(freshOpeningState(), 't', a, NOW);
+    expect(pickRepeat(entries, one, new Set([repeatKey('t', a.id)]), repeatKey('t', a.id))?.line.id).toBe(a.id);
   });
 });
 
