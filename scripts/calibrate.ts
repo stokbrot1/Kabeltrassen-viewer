@@ -154,7 +154,7 @@ function sideRows(r: GameReport, cc: CalibrationCase, color: Color): Row[] {
   return rows;
 }
 
-interface Totals { accDiffs: number[]; countCells: number; countMatches: number; confusion: Map<string, number>; moveLabelsKnown: number; moveLabelsMatch: number }
+interface Totals { accDiffs: number[]; ratingDiffs: number[]; countCells: number; countMatches: number; countAbsDiff: Record<string, number>; confusion: Map<string, number>; moveLabelsKnown: number; moveLabelsMatch: number }
 
 function caseSection(name: string, r: GameReport, cc: CalibrationCase, game: ParsedGame, deep: number[], totals: Totals): string[] {
   const out: string[] = [];
@@ -174,7 +174,9 @@ function caseSection(name: string, r: GameReport, cc: CalibrationCase, game: Par
       if (t[l] === undefined) continue;
       totals.countCells++;
       if (t[l] === r[color].counts[l]) totals.countMatches++;
+      totals.countAbsDiff[l] = (totals.countAbsDiff[l] ?? 0) + Math.abs(t[l]! - r[color].counts[l]);
     }
+    if (t.gameRating !== undefined) totals.ratingDiffs.push(Math.abs(r[color].gameRating - t.gameRating));
   }
   out.push('', '<details><summary>Every move</summary>', '', '| Ply | Move | Label | Loss | Before | After | Engine best | chess.com |', '|---|---|---|---|---|---|---|---|');
   for (const m of r.moves) {
@@ -207,7 +209,7 @@ async function main() {
     const title = mode.kind === 'nodes' ? `Every position at ${mode.nodes.toLocaleString('en')} nodes` : `App pipeline: pass 1 at ${PASS1.toLocaleString('en')}, pass 2 at ${PASS2.toLocaleString('en')} nodes`;
     console.log(`\n== ${title}`);
     md.push(`## ${title}`, '', `MultiPV ${MULTIPV}, Stockfish 19 lite-single.`, '');
-    const totals: Totals = { accDiffs: [], countCells: 0, countMatches: 0, confusion: new Map(), moveLabelsKnown: 0, moveLabelsMatch: 0 };
+    const totals: Totals = { accDiffs: [], ratingDiffs: [], countCells: 0, countMatches: 0, countAbsDiff: {}, confusion: new Map(), moveLabelsKnown: 0, moveLabelsMatch: 0 };
     for (const f of files) {
       const name = basename(f, '.md');
       let cc: CalibrationCase;
@@ -235,6 +237,8 @@ async function main() {
     const agg = [
       `**Summary (${title}):** mean absolute accuracy difference ${fmt(mad, 2)} over ${totals.accDiffs.length} sides;`,
       `label counts matching chess.com ${totals.countMatches} of ${totals.countCells} known cells (${totals.countCells ? ((100 * totals.countMatches) / totals.countCells).toFixed(0) : '-'}%).`,
+      `Sum of |ours − chess.com| over known label counts: ${Object.values(totals.countAbsDiff).reduce((a, b) => a + b, 0)} (${Object.entries(totals.countAbsDiff).map(([l, v]) => `${l} ${v}`).join(', ')}).`,
+      totals.ratingDiffs.length ? `Game Rating: mean absolute difference ${fmt(totals.ratingDiffs.reduce((a, b) => a + b, 0) / totals.ratingDiffs.length)} over ${totals.ratingDiffs.length} sides.` : '',
       totals.moveLabelsKnown
         ? `Per-move labels: ${totals.moveLabelsMatch} of ${totals.moveLabelsKnown} match (${((100 * totals.moveLabelsMatch) / totals.moveLabelsKnown).toFixed(0)}%).`
         : 'No per-move labels yet, so no confusion table.',
