@@ -15,10 +15,12 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createNodeEngine } from '../src/engine/nodeEngine';
 import { EnginePool, type SearchResult } from '../src/engine/pool';
-import { bookKey, bookName } from '../src/scoring/book';
+import { bookKey, bookName, loadBook } from '../src/scoring/book';
 import { expectedFromScore } from '../src/scoring/winChance';
 import type { OpeningNode, OpeningTree } from '../src/train/types';
 import { CATALOGUE, type CatalogueEntry } from './openings-catalogue';
+
+await loadBook();
 
 const OUT = path.resolve('public/openings');
 const NODES = 300_000;

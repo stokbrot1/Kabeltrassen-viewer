@@ -43,11 +43,12 @@ export default defineConfig({
         },
       },
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,txt}'],
+        // Opening trees (about 40 KB) are precached so the opening trainer works offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,txt}', 'openings/*.json'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
   ],
   build: { outDir: 'dist' },
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts'], setupFiles: ['src/testSetup.ts'] },
 });

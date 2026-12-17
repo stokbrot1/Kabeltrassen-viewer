@@ -14,6 +14,9 @@ import { buildReport } from '../src/scoring/buildReport';
 import { selectPass2 } from '../src/scoring/pass2';
 import { REFERENCE_PGN } from '../src/shared/fixtures/referenceGame';
 import type { PositionEval } from '../src/shared/types';
+import { loadBook } from '../src/scoring/book';
+
+await loadBook();
 
 const parsed = parsePgn(REFERENCE_PGN);
 if (!parsed.ok) throw new Error(parsed.reason);

@@ -14,6 +14,7 @@
 import { useEffect, useState } from 'react';
 import { analyseGame } from '../engine/analyseGame';
 import { isAbortError } from '../engine/pool';
+import { loadBook } from '../scoring/book';
 import { buildReport, SCORING_VERSION } from '../scoring/buildReport';
 import { selectPass2 } from '../scoring/pass2';
 import type { GameReport, ParsedGame } from '../shared/types';
@@ -51,7 +52,7 @@ export function useGameReview(game: ParsedGame | null, gameId?: string): GameRev
     };
 
     const analyse = () =>
-      analyseGame({
+      loadBook().then(() => analyseGame({
         game,
         pool: getPool(),
         selectPass2: (positions) => selectPass2(game, positions),
@@ -67,7 +68,7 @@ export function useGameReview(game: ParsedGame | null, gameId?: string): GameRev
           }
           setState({ game, value: { report, progress: status === 'done' ? 1 : report.progress, status } });
         },
-      })
+      }))
         .then((positions) => {
           if (ac.signal.aborted) return;
           const report = buildReport(game, positions, { gameId: id });
