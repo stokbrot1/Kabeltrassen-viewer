@@ -18,7 +18,6 @@ import { ReviewBoard, type BoardMove } from './ReviewBoard';
 import {
   clockAt,
   displayRating,
-  evalLeader,
   formatEval,
   GOOD_AS_BEST,
   GRAPH_MARK_LABELS,
@@ -32,6 +31,7 @@ import {
   winSeries,
 } from './reviewModel';
 import { labelLine } from './lineLabels';
+import { applyUci, EvalChip, moveNumber, PHRASE, Spinner, type LineMove } from './parts';
 import { cachedEval, useEngineEval, type EvalCache } from './useEngineEval';
 
 export interface ReviewScreenProps {
@@ -49,14 +49,6 @@ export interface ReviewScreenProps {
   onPlyChange?(ply: number): void;
 }
 
-interface LineMove {
-  uci: string;
-  san: string;
-  from: string;
-  to: string;
-  fen: string;
-}
-
 type RetryVerdict = 'checking' | 'correct' | 'wrong';
 
 type Mode =
@@ -64,37 +56,8 @@ type Mode =
   | { kind: 'retry'; ply: number; attempt: LineMove | null; verdict: RetryVerdict | null; nearBest: boolean; showBest: boolean }
   | { kind: 'explore'; basePly: number; line: LineMove[]; cursor: number };
 
-const PHRASE: Record<Label, string> = {
-  brilliant: 'is brilliant',
-  great: 'is a great move',
-  best: 'is the best move',
-  excellent: 'is excellent',
-  good: 'is good',
-  book: 'is a book move',
-  inaccuracy: 'is an inaccuracy',
-  mistake: 'is a mistake',
-  miss: 'is a miss',
-  blunder: 'is a blunder',
-  forced: 'is the only move',
-};
 
 const PIECE_CODES = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
-
-function moveNumber(fenBefore: string): string {
-  const parts = fenBefore.split(' ');
-  const no = parts[5] ?? '1';
-  return parts[1] === 'b' ? `${no}…` : `${no}.`;
-}
-
-function applyUci(fen: string, m: BoardMove): LineMove | null {
-  try {
-    const c = new Chess(fen);
-    const r = c.move({ from: m.from, to: m.to, ...(m.promotion ? { promotion: m.promotion } : {}) });
-    return { uci: `${r.from}${r.to}${r.promotion ?? ''}`, san: r.san, from: r.from, to: r.to, fen: c.fen() };
-  } catch {
-    return null;
-  }
-}
 
 function isOver(fen: string): boolean {
   try {
@@ -102,20 +65,6 @@ function isOver(fen: string): boolean {
   } catch {
     return true;
   }
-}
-
-function Spinner() {
-  return <span className="rv-spinner" aria-hidden="true" />;
-}
-
-function EvalChip({ pos, testId }: { pos: PositionEval | undefined; testId?: string }) {
-  const text = formatEval(pos);
-  const lead = evalLeader(pos);
-  return (
-    <span className={`rv-chip${lead ? ` lead-${lead}` : ''}${text ? '' : ' is-empty'}`} data-testid={testId}>
-      {text || '·'}
-    </span>
-  );
 }
 
 export function ReviewScreen({ game, report, progress, analysing, orientation, initialPly, onBack, onPlyChange }: ReviewScreenProps) {
