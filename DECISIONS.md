@@ -202,3 +202,8 @@ Small decisions made without asking, newest last. Change any of them freely.
 - `/assets/*` gets `immutable` cache headers (file names carry a hash).
 - Kept on purpose: react-chessboard and React itself (most of the remaining 143 KB); replacing them is a rewrite for a few tenths of a second, and later opens are from the cache anyway.
 - Self-hosting: the app is static files only; `docs/SELF-HOSTING.md` has Caddy and nginx settings. Not verified on the user's server.
+
+## Feedback round (Dec 17, 2nd)
+- react-chessboard can lose a drag (its drag-end handler reads stale state). When a pointer/touch ends while a drag is open and no drop or cancel follows within 30 ms, the board is remounted via `key`. Position and arrows come from props, so nothing is lost.
+- Opening trainer header: the opening name is ellipsised, the side/"Line done" text never wraps; the full name is shown in the done card.
+- Explored moves in Review are labelled with the same `labelMove` rules (`src/ui/review/lineLabels.ts`). Both positions are evaluated at the explore budget (150k nodes), so labels may differ slightly from the game's two-pass labels. Book only while the game itself was all book up to the branch point and the move is in the book; the first explored move uses the game's previous move and its loss (for "miss"). No label while an eval is still running.

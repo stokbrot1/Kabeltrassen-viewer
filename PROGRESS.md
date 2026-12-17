@@ -156,3 +156,10 @@ tests (extension on the PC, phone after merge), then fix what they report.
 - First open 2.16 s → 1.62 s and 269 KB → 156 KB on a slowed phone profile; numbers and changes in DECISIONS.md.
 - Offline: app, engine, reviews, opening trainer; puzzles after one online visit to Train. Only chess.com games need the network.
 - `docs/SELF-HOSTING.md`: any static web server (no Node on the server), Caddy and nginx examples.
+
+## Feedback round (Dec 17, 2nd)
+- Opening trainer could lock up: a tap that wobbled a few pixels became a drag that the board library never finished, so every later move was ignored. The board now resets itself when a drag ends without a drop. e2e test for it.
+- Opening trainer header: long opening names are cut with "…" so "Line done" no longer wraps; the full name is in the result card.
+- Review, free exploration: moves you try yourself now get a label (book, best, … blunder) and a board badge, with the same rules as game moves.
+- Calibration against the user's latest stokbrot games (`calibrate.ts --api`, 100 sides): mean abs diff 6.03, bias +1.89, r 0.840. Below 1000 blitz is too high (bias +5.9 over 47 sides); 1000+ blitz fits (−0.1). Game Rating has one chess.com data point only and cannot be calibrated yet.
+- Open: plan to get closer to chess.com (more games from the API, deeper re-analysis of the worst games, compare aggregation formulas, Game Rating and labels from review screenshots). Waiting for the user's go.
